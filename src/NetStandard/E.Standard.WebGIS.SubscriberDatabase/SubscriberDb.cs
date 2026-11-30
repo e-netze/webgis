@@ -1084,12 +1084,19 @@ public class SubscriberDb : ISubscriberDb, ISubscriberSecurityStore, IDbSchemaPr
 
         public bool IsClientSecret(string secret)
         {
-            if (String.IsNullOrWhiteSpace(this.ClientSecret))
+            if (String.IsNullOrWhiteSpace(this.ClientSecret) || String.IsNullOrEmpty(secret))
             {
                 return false;
             }
 
-            return this.ClientSecret.Split(',').Contains(secret);
+            var secretBytes = Encoding.UTF8.GetBytes(secret);
+            bool match = false;
+            foreach (var s in this.ClientSecret.Split(','))
+            {
+                match |= CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(s), secretBytes);
+            }
+
+            return match;
         }
 
         public T GetSubscriberType<T>()
