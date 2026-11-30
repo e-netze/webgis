@@ -59,6 +59,7 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
   [Issue #533](https://github.com/e-netze/webgis-community/issues/533)
 - Security: URL parameter values in presentation filters (visfilter) can no longer break out of the SQL WHERE clause and bypass locked filters; the security report rates `security:visfilter-value-validation` = `legacy` as a deviation.
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-visfilter)
+- Security: Fixed reflected cross-site scripting in the Portal map viewer, MapBuilder and AppBuilder via manipulated URL parameters (`category`, `map`, ...); no configuration change required.
 
 ## 8.26.4501
 

@@ -77,8 +77,8 @@
 
 <script type="text/javascript">
 
-    _template = @(Html.Raw(Model.AppJson));
-    _metadata = @(Html.Raw(Model.AppMetadataJson));
+    _template = @Html.JsRawJson(Model.AppJson);
+    _metadata = @Html.JsRawJson(Model.AppMetadataJson);
 
 </script>
 
@@ -119,7 +119,7 @@
                 </li>
                 <li class="webportal-layout-sidebar-item">
                     <img src="~/content/img/sidebar/deploy-26-w.png" />
-                    <a href="" onclick="publishApp('@(Model.PortalId)', '@(Model.PortalCategory)', '@(Model.AppName)'); return false;">App veröffentlichen</a>
+                    <a href="" data-portal="@(Model.PortalId)" data-category="@(Model.PortalCategory)" data-app="@(Model.AppName)" onclick="publishApp(this.dataset.portal, this.dataset.category, this.dataset.app); return false;">App veröffentlichen</a>
                 </li>
                 <li class="webportal-layout-sidebar-item">
                     <img src="~/content/img/sidebar/portal-26-w.png" />

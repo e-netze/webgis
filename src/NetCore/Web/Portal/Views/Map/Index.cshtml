@@ -176,18 +176,18 @@
 
 
     <script type="text/javascript">
-            var mapPortalPage = '@(Model.PageId)';
-            var mapPortalPageName='@(Model.PageName)';
-            var mapCategory = '@Html.Raw(Model.Category)';
-            var _serializationMapCategory = @Html.Raw(Model.SerializationCategory != null ? "'" +Model.SerializationCategory+ "'" : "null");
-            var _serializationMapUrlName = @Html.Raw(Model.SerializationMapName != null ? "'"+ Model.SerializationMapName +"'" : "null");
-            var mapDescription='@Html.Raw(Model.Description)';
-            var mapUrlName = '@Html.Raw(Model.MapName)';
-            var projectUrlName = '@(Model.ProjectName)';
-            var mapMessage =@Html.Raw(Model.MapMessage != null ? "'"+Model.MapMessage+"'" : "null");
+            var mapPortalPage = @Html.JsString(Model.PageId);
+            var mapPortalPageName = @Html.JsString(Model.PageName);
+            var mapCategory = @Html.JsString(Model.Category);
+            var _serializationMapCategory = @Html.JsString(Model.SerializationCategory);
+            var _serializationMapUrlName = @Html.JsString(Model.SerializationMapName);
+            var mapDescription = @Html.JsString(Model.Description);
+            var mapUrlName = @Html.JsString(Model.MapName);
+            var projectUrlName = @Html.JsString(Model.ProjectName);
+            var mapMessage = @Html.JsString(Model.MapMessage);
 
             var calcCrs=@Model.CalcCrs;
-            var portalUrl='@Model.PortalUrl';
+            var portalUrl = @Html.JsString(Model.PortalUrl);
 
             var hObj = @Html.Raw(Model.HMACObject);
             if(typeof hObj==='string') {
@@ -199,7 +199,7 @@
             webgis.companyUrl = '@config.CompanyUrl()';
 
             webgis.l10n.language='@Model.Language' || webgis.localStorage.get('map.properties.language') || webgis.l10n.language;
-            webgis.l10n.supportedLanguages = @Html.Raw(JSerializer.Serialize(@Model.SupportedLanguages));
+            webgis.l10n.supportedLanguages = @Html.JsRawJson(JSerializer.Serialize(Model.SupportedLanguages));
 
             webgis.help.url = '@config.MapViewerHelpUrl()'.replaceAll("{language}", webgis.l10n.language || 'de');
             webgis.help.rootUrl = '@config.MapViewerHelpRootUrl()'.replaceAll("{language}", webgis.l10n.language || 'de');
@@ -207,7 +207,7 @@
             @if (Model.Parameters != null)
             {
                 <text>
-            webgis.initialParameters=webgis.$.parseJSON('@Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.Parameters).Replace("'","\\'"))');
+            webgis.initialParameters = @Html.JsRawJson(Newtonsoft.Json.JsonConvert.SerializeObject(Model.Parameters));
                 </text>
             }
             else
@@ -284,8 +284,8 @@
     </environment>
 
     <script type="text/javascript">
-            webgis.gdiScheme='@Model.GdiCustomScheme';
-            webgis.loadCustomScripts = [@Html.Raw(String.Join(",", Model.AddCustomJavascript.Select(js=>$"'{js}'")))];
+            webgis.gdiScheme = @Html.JsString(Model.GdiCustomScheme);
+            webgis.loadCustomScripts = @Html.JsJson(Model.AddCustomJavascript?.ToArray() ?? new string[0]);
             webgis.mapInitializer({
                 portalPage:mapPortalPage,
                 portalPageName:mapPortalPageName,
