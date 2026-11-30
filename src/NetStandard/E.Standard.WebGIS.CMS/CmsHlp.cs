@@ -6,8 +6,10 @@ using System.Text;
 using E.Standard.CMS.Core;
 using E.Standard.CMS.Core.Extensions;
 using E.Standard.Extensions.Compare;
+using E.Standard.Security.Core;
 using E.Standard.WebMapping.Core;
 using E.Standard.WebMapping.Core.Abstraction;
+using E.Standard.WebMapping.Core.Extensions;
 
 namespace E.Standard.WebGIS.CMS;
 
@@ -751,16 +753,18 @@ public class CmsHlp
             {
                 if (key.ToLower().StartsWith("url-parameter:") && requestParameters != null)
                 {
+                    string val = null;
                     try
                     {
                         string urlParameter = key.Substring(14, key.Length - 14);
-                        string val = requestParameters[urlParameter];
-                        if (val != null)
-                        {
-                            filter = filter.Replace(startingBracket + key + endingBracket, val);
-                        }
+                        val = requestParameters[urlParameter];
                     }
                     catch { }
+
+                    if (val != null)
+                    {
+                        filter = filter.ReplaceVisFilterPlaceholder(startingBracket + key + endingBracket, val, requestParameters.StrictVisFilterValues);
+                    }
                 }
 
                 if (map != null)

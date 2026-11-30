@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace E.Standard.WebMapping.Core.Extensions;
 
@@ -15,16 +15,7 @@ public static class SqlExtensions
             return appendFilter;
         }
 
-        if (filter.ToLower().Contains(" or "))
-        {
-            filter = $"({filter})";
-        }
-
-        if (appendFilter.ToLower().Contains(" or "))
-        {
-            appendFilter = $"({appendFilter})";
-        }
-
-        return $"{filter} and {appendFilter}";
+        // always parenthesize: a clause must never be able to change the meaning of the other one (e.g. via "OR")
+        return $"({filter}) and ({appendFilter})";
     }
 }

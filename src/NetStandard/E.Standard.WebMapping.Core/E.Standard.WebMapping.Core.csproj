@@ -18,6 +18,7 @@
     <ProjectReference Include="..\E.Standard.Extensions\E.Standard.Extensions.csproj" />
     <ProjectReference Include="..\E.Standard.Parsing\E.Standard.Parsing.csproj" />
     <ProjectReference Include="..\E.Standard.Platform\E.Standard.Platform.csproj" />
+    <ProjectReference Include="..\E.Standard.Security.Core\E.Standard.Security.Core.csproj" />
     <ProjectReference Include="..\E.Standard.Security.Cryptography\E.Standard.Security.Cryptography.csproj" />
     <ProjectReference Include="..\E.Standard.ThreadsafeClasses\E.Standard.ThreadsafeClasses.csproj" />
     <ProjectReference Include="..\E.Standard.Ticket.LoginService\E.Standard.Ticket.LoginService.csproj" />

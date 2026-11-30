@@ -448,6 +448,7 @@ public class Startup
 
         services.Configure<SubscriberSecurityOptions>(Configuration.BindSubscriberSecurityOptions);
         services.Configure<CustomServicesOptions>(Configuration.BindCustomServicesOptions);
+        services.Configure<VisFilterSecurityOptions>(Configuration.BindVisFilterSecurityOptions);
 
 
         #endregion

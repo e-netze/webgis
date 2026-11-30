@@ -27,6 +27,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 - Images inserted into portal page content after the update are not displayed by older API versions sharing the same storage; existing images keep working.
 - **Breaking change:** User-added custom services (`webgis.usability.allowAddCustomServices`) must now be enabled on the server with `security:allow-custom-services` = `true` in `api.config` and may only reach public hosts; add internal map servers to `security:custom-services-allow-hosts`.
   [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security-custom-services)
+- **Breaking change:** `[url-parameter:...]` values in presentation filters (visfilter) are validated: unquoted values may only contain letters, digits and `_ . , : -`, and filter clauses must not contain `;`, `--` or comments. Set `security:visfilter-value-validation` = `legacy` in `api.config` as a temporary workaround.
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-visfilter)
 - Maps saved after the update contain new signatures for filters and dynamic content that older API versions sharing the same storage do not accept; existing maps keep working.
 
 ### New
@@ -55,6 +57,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 - Portal: uploading content or map images larger than about 2 MB did nothing; images are now limited to 2 MB and upload errors are shown.
 - Secured ArcGIS Server services (e.g. MapServer WMTS basemaps) with stored credentials work again with ArcGIS Server 12.1.
   [Issue #533](https://github.com/e-netze/webgis-community/issues/533)
+- Security: URL parameter values in presentation filters (visfilter) can no longer break out of the SQL WHERE clause and bypass locked filters; the security report rates `security:visfilter-value-validation` = `legacy` as a deviation.
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-visfilter)
 
 ## 8.26.4501
 

@@ -414,6 +414,20 @@ static public class ConfigurationServiceExtensions
             .ToArray();
     }
 
+    static public void     BindVisFilterSecurityOptions(this IConfiguration config, VisFilterSecurityOptions options)
+    {
+            var mode = config[ApiConfigKeys.SecurityVisFilterValueValidation]?.Trim();
+
+        if ("legacy".Equals(mode, StringComparison.OrdinalIgnoreCase))
+        {
+            options.StrictValueValidation = false;
+        }
+        else if ("strict".Equals(mode, StringComparison.OrdinalIgnoreCase))
+        {
+            options.StrictValueValidation = true;
+        }
+    }
+
     static public void BindSubscriberSecurityOptions(this IConfiguration config, SubscriberSecurityOptions options)
     {
         if (Enum.TryParse(config[ApiConfigKeys.SecurityCookieSecure], true, out CookieSecureMode cookieSecure))
