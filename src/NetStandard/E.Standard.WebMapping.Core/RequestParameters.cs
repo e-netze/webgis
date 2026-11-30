@@ -7,6 +7,12 @@ public class RequestParameters
 {
     private readonly IDictionary<string, string> _dict = null;
 
+    /// <summary>
+    /// If true, values are validated/escaped when they are inserted into vis filter clauses
+    /// (see <c>CmsHlp.ReplaceFilterKeys</c>). Can be disabled via api.config (security:visfilter-value-validation=legacy).
+    /// </summary>
+    public bool StrictVisFilterValues { get; set; } = true;
+
     public RequestParameters()
     {
     }

@@ -11,6 +11,7 @@ using Api.Core.AppCode.Extensions;
 using Api.Core.AppCode.Mvc;
 
 using E.Standard.Api.App;
+using E.Standard.Api.App.Configuration;
 using E.Standard.Api.App.DTOs;
 using E.Standard.Api.App.Extensions;
 using E.Standard.Api.App.Services;
@@ -21,6 +22,7 @@ using E.Standard.Extensions;
 using E.Standard.Extensions.Text;
 using E.Standard.Json;
 using E.Standard.Platform;
+using E.Standard.Security.Core;
 using E.Standard.Security.Cryptography.Abstractions;
 using E.Standard.WebGIS.CMS;
 using E.Standard.WebGIS.Core;
@@ -38,9 +40,9 @@ using E.Standard.WebMapping.GeoServices.Tiling;
 using gView.GraphicsEngine;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
 
 namespace Api.Core.AppCode.Services.Rest;
-
 public class RestMappingHelperService /*: IDisposable*/
 {
     private readonly RestHelperService _restHelper;
@@ -51,6 +53,7 @@ public class RestMappingHelperService /*: IDisposable*/
     private readonly ICryptoService _crypto;
     private readonly IRequestContext _requestContext;
     private readonly ConfigurationService _config;
+    private readonly VisFilterSecurityOptions _visFilterSecurity;
 
     public RestMappingHelperService(RestHelperService restHelper,
                                     HttpRequestContextService httpRequestContext,
@@ -59,7 +62,8 @@ public class RestMappingHelperService /*: IDisposable*/
                                     UrlHelperService urlHelper,
                                     ICryptoService crypto,
                                     IRequestContext requestContext,
-                                    ConfigurationService config)
+                                    ConfigurationService config,
+                                    IOptions<VisFilterSecurityOptions> visFilterSecurity)
     {
         _restHelper = restHelper;
         _httpRequestContext = httpRequestContext;
@@ -69,6 +73,7 @@ public class RestMappingHelperService /*: IDisposable*/
         _crypto = crypto;
         _requestContext = requestContext;
         _config = config;
+        _visFilterSecurity = visFilterSecurity.Value;
     }
 
     #region Map/Tile/Legend
@@ -813,7 +818,13 @@ public class RestMappingHelperService /*: IDisposable*/
             var layer = service.Layers.FindByLayerId(tocVisFilter.TocVisFilterLayerId());
             if (layer == null) { continue; }
 
-            layer.Filter = layer.Filter.AppendWhereClause(tocVisFilter.TocVisFilterWhereClause());
+            var tocWhereClause = tocVisFilter.TocVisFilterWhereClause();
+            if (_visFilterSecurity.StrictValueValidation)
+            {
+                tocWhereClause.EnsureSafeVisFilterClause();
+            }
+
+            layer.Filter = layer.Filter.AppendWhereClause(tocWhereClause);
         }
 
         if (cmsVisFilters != null || serviceFilters.HasLockedFilters)
@@ -843,13 +854,18 @@ public class RestMappingHelperService /*: IDisposable*/
                             {
                                 foreach (var arg in filter.Arguments)
                                 {
-                                    filterClause = filterClause.Replace("[" + arg.Name + "]", arg.Value);
+                                    filterClause = filterClause.ReplaceVisFilterPlaceholder($"[{arg.Name}]", arg.Value, _visFilterSecurity.StrictValueValidation);
                                 }
                             }
 
                             if (String.IsNullOrWhiteSpace(filterClause))
                             {
                                 continue;
+                            }
+
+                            if (_visFilterSecurity.StrictValueValidation)
+                            {
+                                filterClause.EnsureSafeVisFilterClause();
                             }
 
                             visFilterClause.Append(filterClause);

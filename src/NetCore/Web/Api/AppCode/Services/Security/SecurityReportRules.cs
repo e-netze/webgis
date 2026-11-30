@@ -29,6 +29,7 @@ public static class SecurityReportRules
     private const string Proxy = "annex-security-proxy";
     private const string Keys = "annex-security-keys";
     private const string CustomServices = "annex-security-custom-services";
+    private const string VisFilters = "annex-security-visfilter";
     private const string DataLinq = "annex-security-datalinq";
 
     private const string DefaultTermWhiteList = @"^[\p{L}\p{N} _.,%/#:()+&@'\-]{0,120}$";
@@ -230,6 +231,9 @@ public static class SecurityReportRules
         Rule("security-add-custom-services-host-blacklist", "-", Fine, SecurityRisk.Low, CustomServices,
             c => CustomServiceHostBlacklist(c, true),
             c => CustomServiceHostBlacklist(c, false)),
+
+        Rule("security:visfilter-value-validation", "strict", CompatOptOut, SecurityRisk.High, VisFilters,
+            c => V(!"legacy".Equals(c.Str("security:visfilter-value-validation", "strict").Trim(), StringComparison.OrdinalIgnoreCase))),
 
         Rule("datalinq:allow-code-editing", "false", Feature, SecurityRisk.High, DataLinq,
             c => DataLinqCodeEditing(c, true),

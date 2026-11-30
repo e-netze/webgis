@@ -153,6 +153,18 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   `f=json` to requests that have no `f` parameter (URL or POST body).
   [Issue #533](https://github.com/e-netze/webgis-community/issues/533)
 
+- Security: WHERE-clause injection in presentation filters (visfilter) could bypass locked (row-level) filters.
+  **!! Breaking Change !!** Stricter validation, can be relaxed with `security:visfilter-value-validation` = `legacy`.
+  - `[url-parameter:...]` values: inside `'...'` quotes are escaped (`'` -> `''`), control characters and `\` rejected;
+    outside quotes only `[\p{L}\p{N}_.,:-]` is allowed (no `--`).
+  - Final clause (TOC filter SQL and visfilter): no `;`, `--`, `/*`, `*/` outside strings; balanced quotes/parentheses.
+    Violations throw `InputValidationException`.
+  - `AppendWhereClause` always wraps as `(filter) and (append)`.
+  - Checks live in `E.Standard.Security.Core.VisFilterInjection`; option `VisFilterSecurityOptions`
+    (`strict`|`legacy`, default `strict`); `[username]`/`[role-param]` values are not validated.
+  - Security report rates `legacy` as a deviation (`SecurityReportRules`).
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-visfilter)
+
 ## 8.26.4501
 
 ### Added
