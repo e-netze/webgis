@@ -393,10 +393,9 @@ public class SubscriberDb : ISubscriberDb, ISubscriberSecurityStore, IDbSchemaPr
             {
                 DbCommand command = conn.GetCommand();
                 command.Connection = dbconn;
-                command.CommandText = "update webgis_api_clients set clientname=" + conn.ParaName("clientname") + ",clientsecret=" + conn.ParaName("clientsecret") + ",clientreferer=" + conn.ParaName("clientreferer") + ",expires=" + conn.ParaName("expires") + ",locked=" + conn.ParaName("locked") + ",subscriber=" + conn.ParaName("subscriber") + " where clientid=" + conn.ParaName("clientid");
+                command.CommandText = "update webgis_api_clients set clientname=" + conn.ParaName("clientname") + ",clientsecret=" + conn.ParaName("clientsecret") + ",clientreferer=" + conn.ParaName("clientreferer") + ",expires=" + conn.ParaName("expires") + ",locked=" + conn.ParaName("locked") + " where clientid=" + conn.ParaName("clientid") + " and subscriber=" + conn.ParaName("subscriber");
 
                 command.Parameters.Add(conn.GetParameter("clientname", client.ClientName));
-                command.Parameters.Add(conn.GetParameter("clientid", client.ClientId));
                 command.Parameters.Add(conn.GetParameter("clientsecret", client.ClientSecret));
                 command.Parameters.Add(conn.GetParameter("clientreferer", client.ClientReferer));
                 if (client.Expires == null)
@@ -409,6 +408,7 @@ public class SubscriberDb : ISubscriberDb, ISubscriberSecurityStore, IDbSchemaPr
                 }
 
                 command.Parameters.Add(conn.GetParameter("locked", client.Locked));
+                command.Parameters.Add(conn.GetParameter("clientid", client.ClientId));
                 command.Parameters.Add(conn.GetParameter("subscriber", int.Parse(client.Subscriber)));
 
                 dbconn.Open();
@@ -429,7 +429,7 @@ public class SubscriberDb : ISubscriberDb, ISubscriberSecurityStore, IDbSchemaPr
             {
                 DbCommand command = conn.GetCommand();
                 command.Connection = dbconn;
-                command.CommandText = "delete from webgis_api_clients where clientid=" + conn.ParaName("clientid") + " and subsriber=" + conn.ParaName("subscriber");
+                command.CommandText = "delete from webgis_api_clients where clientid=" + conn.ParaName("clientid") + " and subscriber=" + conn.ParaName("subscriber");
 
                 command.Parameters.Add(conn.GetParameter("clientid", client.ClientId));
                 command.Parameters.Add(conn.GetParameter("subscriber", int.Parse(client.Subscriber)));
