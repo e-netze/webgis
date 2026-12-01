@@ -6,7 +6,6 @@ using System.Net;
 using System.Reflection;
 using System.Threading.Tasks;
 
-using E.Standard.ActiveDirectory;
 using E.Standard.Api.App.Configuration;
 using E.Standard.Api.App.DTOs;
 using E.Standard.Api.App.Extensions;
@@ -1443,11 +1442,6 @@ public class Bridge : IBridge
     }
 
     #endregion
-
-    public IImpersonator Impersonator()
-    {
-        return new Impersonator(_config[ApiConfigKeys.ImpersonateUser]);
-    }
 
     async public Task<IFeatureWorkspace> TryGetFeatureWorkspace(string serviceId, string layerId)
     {

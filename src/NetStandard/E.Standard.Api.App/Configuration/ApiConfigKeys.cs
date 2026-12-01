@@ -69,12 +69,14 @@ public class ApiConfigKeys
     public const string AdminSubscribers = ConfigurationSectionName + ":subscriber-admins";
     public const string SubscriberTools = ConfigurationSectionName + ":subscription-tools";
 
+    /// <summary>Further instances (API/portal) shown in the security report: comma separated <c>[name|]url</c>.</summary>
+    public const string SecurityReportInstances = ConfigurationSectionName + ":security:report-instances";
+
     public const string KeyValueCacheProvider = ConfigurationSectionName + ":cache-provider";
     public const string KeyValueCacheConnectionString = ConfigurationSectionName + ":cache-connectionstring";
     public const string KeyValueAsideCacheProvider = ConfigurationSectionName + ":cache-aside-provider";
     public const string KeyValueAsideCacheConnectionString = ConfigurationSectionName + ":cache-aside-connectionstring";
 
-    public const string ImpersonateUser = ConfigurationSectionName + ":ImpersonateUser";
 
     public const string Proj4DatabaseConnectionString = ConfigurationSectionName + ":p4database";
 

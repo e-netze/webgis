@@ -159,7 +159,7 @@
 
 # security-report: Security-Bericht
 ## title: Security-Bericht
-## intro: Zeigt die sicherheitsrelevanten Einstellungen der api.config, ihr Risiko und eine Bewertung für Internet- und Intranet-Installationen. Die Empfehlungen entsprechen der Tabelle "Übersicht aller sicherheitsrelevanten Schlüssel" im Security-Anhang der Admin-Dokumentation. Geheimnisse und Connection-Strings werden nur als gesetzt / nicht gesetzt angezeigt.
+## intro: Zeigt die sicherheitsrelevanten Einstellungen der api.config und der portal.config, nach Themen gruppiert, ihr Risiko und eine Bewertung für Internet- und Intranet-Installationen. Weitere Instanzen (z. B. Staging, Produktion) können über security:report-instances in der api.config eingebunden werden. Ist für eine Instanz ein Installationsprofil festgelegt ({0} = internet | intranet), wird nur die Bewertung für dieses Profil angezeigt. Die Einstellungen des Portals und weiterer Instanzen werden über einen geschützten, verschlüsselten Endpoint der jeweiligen Instanz gelesen (alle Instanzen müssen dieselben Crypto-Keys verwenden). Die Empfehlungen entsprechen der Tabelle "Übersicht aller sicherheitsrelevanten Schlüssel" im Security-Anhang der Admin-Dokumentation. Geheimnisse und Connection-Strings werden nur als gesetzt / nicht gesetzt angezeigt.
 ## docs-link: Security-Anhang öffnen
 ## docs-url: https://docs.webgiscloud.com/de/webgis/annex/security.html
 ## login-disabled: Der Subscriber-Login ist deaktiviert (allow-subscriber-login). Einstellungen, die nur den Login betreffen, werden als nicht relevant angezeigt.
@@ -205,3 +205,20 @@
 ## mfa-na: Nicht verfügbar
 ## yes: ja
 ## no: nein
+## unavailable: Nicht verfügbar
+## profile: Profil
+## no-profile-short: Kein Installationsprofil festgelegt
+## no-profile: Kein Installationsprofil festgelegt ({0} in der {1}). Es werden die Bewertungen für Internet und Intranet angezeigt.
+## group-risk: Risiko des Themas
+## keys-count: {0} Schlüssel
+## group-authentication: Anmeldung & Registrierung
+## group-sessions-cookies: Sitzungen & Cookies
+## group-password-policy: Passwort-Richtlinie
+## group-brute-force: Brute-Force-Schutz (Captcha/Lockout)
+## group-admin-endpoints: Admin-Endpoints
+## group-tls-csrf: TLS & CSRF
+## group-embedding-header-auth: Einbettung & Header-Auth
+## group-external-content: Externe Inhalte
+## group-data-queries: Daten & Abfragen
+## group-reverse-proxy: Reverse Proxy
+## group-legacy: Altlasten

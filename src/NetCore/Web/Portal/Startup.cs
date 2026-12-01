@@ -200,8 +200,6 @@ public class Startup
             options.CacheAsideProviderConfigValue = PortalConfigKeys.KeyValueAsideCacheProvider;
             options.CacheAsideConnectionStringConfigValue = PortalConfigKeys.KeyValueAsideCacheConnectionString;
             options.CacheAsideExpireSecondsDefault = 3600D;
-
-            options.ImpersonateUserConfigValue = PortalConfigKeys.ImpersonateUser;
         });
 
         #endregion

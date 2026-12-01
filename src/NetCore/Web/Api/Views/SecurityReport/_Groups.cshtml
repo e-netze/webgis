@@ -1,0 +1,92 @@
+@using E.Standard.WebApp.Security
+@using static Api.Core.AppCode.Services.Security.SecurityReportTexts
+@using Api.Core.AppCode.Services.Security
+@model SecurityReportInstance
+@inject Microsoft.Extensions.Localization.IStringLocalizerFactory LocalizerFactory
+
+@{
+    var L = LocalizerFactory.Create(typeof(object));
+    string T(string key) => L[$"pages.security-report.{key}"].Value;
+    string docsBase = T("docs-url");
+    var showInternet = Model.Profile.Shows(internet: true);
+    var showIntranet = Model.Profile.Shows(internet: false);
+    // the space of a hidden profile column goes to key and value
+    var extra = showInternet && showIntranet ? 0 : 6;
+}
+
+@foreach (var group in Model.Groups)
+{
+    var hasFindings = group.HasFindingsIn(Model.Profile);
+    <details class="sr-group" data-finding="@(hasFindings ? "1" : "0")" @(hasFindings ? "open" : "")>
+        <summary>
+            <span class="sr-group-title">@Group(group.Group, T)</span>
+            <span class="sr-pill sr-risk-@group.Risk.ToString().ToLower()" title="@T("group-risk")">@Risk(group.Risk, T)</span>
+            @if (showInternet)
+            {
+                <span class="sr-group-status">@T("internet") <span class="sr-badge sr-@Css(group.Internet)">@Icon(group.Internet) @Status(group.Internet, T)</span></span>
+            }
+            @if (showIntranet)
+            {
+                <span class="sr-group-status">@T("intranet") <span class="sr-badge sr-@Css(group.Intranet)">@Icon(group.Intranet) @Status(group.Intranet, T)</span></span>
+            }
+            <span class="sr-group-count">@T("keys-count").Replace("{0}", group.Rows.Count.ToString())</span>
+        </summary>
+
+        <div class="sr-scroll">
+            <table class="webgis-page-table sr-table">
+                <colgroup>
+                    <col style="width:@(26 + extra)%" /><col style="width:@(14 + extra)%" /><col style="width:9%" /><col style="width:13%" /><col style="width:7%" />
+                    @if (showInternet) { <col style="width:12%" /> }
+                    @if (showIntranet) { <col style="width:12%" /> }
+                    <col style="width:7%" />
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>@T("col-key")</th>
+                        <th>@T("col-value")</th>
+                        <th>@T("col-default")</th>
+                        <th>@T("col-category")</th>
+                        <th>@T("col-risk")</th>
+                        @if (showInternet) { <th>@T("internet")</th> }
+                        @if (showIntranet) { <th>@T("intranet")</th> }
+                        <th>@T("col-docs")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in group.Rows)
+                    {
+                        <tr data-finding="@(row.IsFindingIn(Model.Profile) ? "1" : "0")">
+                            <td><code>@row.Key</code></td>
+                            <td>
+                                @if (row.Secret)
+                                {
+                                    @T(row.IsSet ? "set" : "not-set")
+                                }
+                                else if (row.IsSet)
+                                {
+                                    @row.Value
+                                }
+                                else
+                                {
+                                    <i>@T("default")</i>
+                                }
+                            </td>
+                            <td>@row.DefaultValue</td>
+                            <td><span class="sr-pill">@Category(row.Category, T)</span></td>
+                            <td><span class="sr-pill sr-risk-@row.Risk.ToString().ToLower()">@Risk(row.Risk, T)</span></td>
+                            @if (showInternet)
+                            {
+                                <td><span class="sr-badge sr-@Css(row.Internet)">@Icon(row.Internet) @Status(row.Internet, T)</span></td>
+                            }
+                            @if (showIntranet)
+                            {
+                                <td><span class="sr-badge sr-@Css(row.Intranet)">@Icon(row.Intranet) @Status(row.Intranet, T)</span></td>
+                            }
+                            <td><a href="@($"{docsBase}#{row.AnnexAnchor}")" target="_blank" rel="noopener">@T("annex")</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </details>
+}

@@ -4,9 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using E.Standard.WebApp.Security;
+
 namespace Api.Core.AppCode.Services.Security;
 
 using static SecurityVerdict;
+using static SecurityRuleChecks;
 
 /// <summary>
 /// Central definition of all security-relevant api.config keys of the security report.
@@ -31,6 +34,28 @@ public static class SecurityReportRules
     private const string CustomServices = "annex-security-custom-services";
     private const string VisFilters = "annex-security-visfilter";
     private const string DataLinq = "annex-security-datalinq";
+    private const string Legacy = "annex-security-legacy";
+
+    // Each documentation topic (anchor) belongs to exactly one report group.
+    private static readonly Dictionary<string, SecurityGroup> GroupOfAnchor = new()
+    {
+        [Login] = SecurityGroup.Authentication,
+        [Redirects] = SecurityGroup.Authentication,
+        [Mfa] = SecurityGroup.Authentication,
+        [Sessions] = SecurityGroup.SessionsCookies,
+        [Password] = SecurityGroup.PasswordPolicy,
+        [CaptchaLockout] = SecurityGroup.BruteForceProtection,
+        [Endpoints] = SecurityGroup.AdminEndpoints,
+        [Tls] = SecurityGroup.TlsCsrf,
+        [Csrf] = SecurityGroup.TlsCsrf,
+        [DynamicContent] = SecurityGroup.ExternalContent,
+        [CustomServices] = SecurityGroup.ExternalContent,
+        [VisFilters] = SecurityGroup.DataQueries,
+        [DataLinq] = SecurityGroup.DataQueries,
+        [Keys] = SecurityGroup.DataQueries,
+        [Proxy] = SecurityGroup.ReverseProxy,
+        [Legacy] = SecurityGroup.Legacy
+    };
 
     private const string DefaultTermWhiteList = @"^[\p{L}\p{N} _.,%/#:()+&@'\-]{0,120}$";
 
@@ -39,35 +64,6 @@ public static class SecurityReportRules
     private const SecurityCategory Fine = SecurityCategory.FineTuning;
 
     public static IReadOnlyList<SecurityRule> Rules { get; } = Build();
-
-    private static SecurityVerdict V(bool ok) => ok ? Ok : Deviation;
-
-    private static SecurityVerdict InRange(SecurityRuleContext c, string key, long def, long min, long max)
-    {
-        var v = c.Int(key, def);
-        return V(v >= min && v <= max);
-    }
-
-    // secure endpoint credentials: internet => deviation, intranet => hint when missing
-    private static SecurityVerdict EndpointCredentials(SecurityRuleContext c, bool internet, string key)
-    {
-        var urlPassword = c.IsSet("security:secure-endpoint-url-password");
-        var user = c.IsSet("security:secure-endpoint-basicauth-username");
-        var password = c.IsSet("security:secure-endpoint-basicauth-password");
-
-        // username without password (or vice versa) is an incomplete configuration
-        if (user != password && key != "security:secure-endpoint-url-password")
-        {
-            return Deviation;
-        }
-
-        if (urlPassword || (user && password))
-        {
-            return Ok;
-        }
-
-        return internet ? Deviation : Hint;
-    }
 
     // user-added custom services: disabled => not applicable, enabled => the host blacklist can restrict the reachable public hosts further
     private static SecurityVerdict CustomServiceHostBlacklist(SecurityRuleContext c, bool internet)
@@ -132,13 +128,13 @@ public static class SecurityReportRules
     private static SecurityRule Rule(string key, string def, SecurityCategory cat, SecurityRisk risk, string anchor,
                                      Func<SecurityRuleContext, SecurityVerdict> both,
                                      bool secret = false, bool requiresLogin = false)
-        => new(key, def, cat, risk, anchor, both, both, secret, requiresLogin);
+        => new(key, def, cat, GroupOfAnchor[anchor], risk, anchor, both, both, secret, requiresLogin);
 
     private static SecurityRule Rule(string key, string def, SecurityCategory cat, SecurityRisk risk, string anchor,
                                      Func<SecurityRuleContext, SecurityVerdict> internet,
                                      Func<SecurityRuleContext, SecurityVerdict> intranet,
                                      bool secret = false, bool requiresLogin = false)
-        => new(key, def, cat, risk, anchor, internet, intranet, secret, requiresLogin);
+        => new(key, def, cat, GroupOfAnchor[anchor], risk, anchor, internet, intranet, secret, requiresLogin);
 
     private static IReadOnlyList<SecurityRule> Build() => new List<SecurityRule>
     {
@@ -252,5 +248,9 @@ public static class SecurityReportRules
                  ? Deviation : NotApplicable),
         Rule("middleware:use-x-forwarded-headers-logging", "false", Fine, SecurityRisk.Info, Proxy,
             c => c.Bool("middleware:use-x-forwarded-headers-logging", false) ? Hint : Ok),
+
+        // removed setting: ignored, but a leftover value contains a plain text password
+        Rule("ImpersonateUser", "-", Fine, SecurityRisk.Medium, Legacy,
+            c => c.IsSet("ImpersonateUser") ? Deviation : NotApplicable, secret: true),
     };
 }

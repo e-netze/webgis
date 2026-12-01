@@ -48,6 +48,12 @@ public static class CryptoPurposes
     public const string PortalProxyQueryResponse = "portal-proxy-query-response";
 
     /// <summary>
+    /// Encrypted json response of the portal <c>securityreport/data</c> endpoint (evaluated portal.config security rules),
+    /// read by the security report page of the API.
+    /// </summary>
+    public const string SecurityReport = "security-report";
+
+    /// <summary>
     /// <c>IAppCryptography.SecurityEncryptString/SecurityDecryptString</c> of the API bridge: encrypted tool parameters,
     /// tool urls/ids (mobile files, georef image ids, ...) and form values the portal sends to API tools.
     /// </summary>

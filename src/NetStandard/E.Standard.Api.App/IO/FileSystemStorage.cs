@@ -335,140 +335,160 @@ public class FileSystemStorage : IStorage, IStorage2
 
     public bool Save(string name, byte[] data, StorageBlobType type = StorageBlobType.Normal)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentPathInfo();
+
+        if (name.StartsWith(EncPrefix))
         {
-            var pathInfo = this.CurrentPathInfo();
-
-            if (name.StartsWith(EncPrefix))
+            name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
+            name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
+            if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
             {
-                name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
-                name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
-                if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
-                {
-                    pathInfo = pathInfo.Parent;
-                }
+                pathInfo = pathInfo.Parent;
             }
-
-            SecureFileInfo fi = new SecureFileInfo(this.Bridge, ResolveFilePath(pathInfo, name, type));
-            if (!fi.Directory.Exists)
-            {
-                fi.Directory.Create();
-            }
-
-            File.WriteAllBytes(fi.FullName, data);
         }
+
+        SecureFileInfo fi = new SecureFileInfo(this.Bridge, ResolveFilePath(pathInfo, name, type));
+        if (!fi.Directory.Exists)
+        {
+            fi.Directory.Create();
+        }
+
+        File.WriteAllBytes(fi.FullName, data);
 
         return true;
     }
 
     public bool Save(string name, string dataString, StorageBlobType type = StorageBlobType.Normal)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentPathInfo();
+
+        if (name.StartsWith(EncPrefix))
         {
-            var pathInfo = this.CurrentPathInfo();
-
-            if (name.StartsWith(EncPrefix))
+            name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
+            name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
+            if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
             {
-                name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
-                name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
-                if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
-                {
-                    pathInfo = pathInfo.Parent;
-                }
+                pathInfo = pathInfo.Parent;
             }
-
-            SecureFileInfo fi = new SecureFileInfo(this.Bridge, ResolveFilePath(pathInfo, name, type));
-            if (!fi.Directory.Exists)
-            {
-                fi.Directory.Create();
-            }
-
-            File.WriteAllText(fi.FullName, dataString);
         }
+
+        SecureFileInfo fi = new SecureFileInfo(this.Bridge, ResolveFilePath(pathInfo, name, type));
+        if (!fi.Directory.Exists)
+        {
+            fi.Directory.Create();
+        }
+
+        File.WriteAllText(fi.FullName, dataString);
 
         return true;
     }
 
     public bool Exists(string name, StorageBlobType type = StorageBlobType.Normal)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentPathInfo(false);
+
+        if (name.StartsWith(EncPrefix))
         {
-            var pathInfo = this.CurrentPathInfo(false);
-
-            if (name.StartsWith(EncPrefix))
+            name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
+            name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
+            if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
             {
-                name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
-                name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
-                if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
-                {
-                    pathInfo = pathInfo.Parent;
-                }
+                pathInfo = pathInfo.Parent;
             }
-
-            //Console.WriteLine($"Storage: { name } exists in { pathInfo.FullName }");
-            return new SecureFileInfo(this.Bridge, ResolveFilePath(pathInfo, name, type)).Exists;
         }
+
+        //Console.WriteLine($"Storage: { name } exists in { pathInfo.FullName }");
+        return new SecureFileInfo(this.Bridge, ResolveFilePath(pathInfo, name, type)).Exists;
     }
 
     public string OwnerName(string name)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        if (name.StartsWith(EncPrefix))
         {
-            if (name.StartsWith(EncPrefix))
-            {
-                name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
-                name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
-            }
-
-            name = name.Replace("\\", "/");
-            if (!name.Contains("/"))
-            {
-                return "";
-            }
-
-            var ownerName = name.Split("/").First();
-
-            return ownerName.StorageDirectory2Username();
+            name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
+            name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
         }
+
+        name = name.Replace("\\", "/");
+        if (!name.Contains("/"))
+        {
+            return "";
+        }
+
+        var ownerName = name.Split("/").First();
+
+        return ownerName.StorageDirectory2Username();
     }
 
     public byte[] Load(string name, StorageBlobType type = StorageBlobType.Normal)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentPathInfo(false);
+
+        if (name.StartsWith(EncPrefix))
         {
-            var pathInfo = this.CurrentPathInfo(false);
-
-            if (name.StartsWith(EncPrefix))
+            name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
+            name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
+            if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
             {
-                name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
-                name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
-                if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
-                {
-                    pathInfo = pathInfo.Parent;
-                }
+                pathInfo = pathInfo.Parent;
             }
-
-            if (!pathInfo.Exists)
-            {
-                return null;
-            }
-
-            SecureFileInfo fi = new SecureFileInfo(this.Bridge, ResolveFilePath(pathInfo, name, type));
-
-            if (!fi.Exists)
-            {
-                return null;
-            }
-
-            return File.ReadAllBytes(fi.FullName);
         }
+
+        if (!pathInfo.Exists)
+        {
+            return null;
+        }
+
+        SecureFileInfo fi = new SecureFileInfo(this.Bridge, ResolveFilePath(pathInfo, name, type));
+
+        if (!fi.Exists)
+        {
+            return null;
+        }
+
+        return File.ReadAllBytes(fi.FullName);
     }
 
     public string LoadString(string name, StorageBlobType type = StorageBlobType.Normal)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentPathInfo(false);
+
+        if (name.StartsWith(EncPrefix))
         {
-            var pathInfo = this.CurrentPathInfo(false);
+            name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
+            name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
+            if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
+            {
+                pathInfo = pathInfo.Parent;
+            }
+        }
+
+        if (!pathInfo.Exists)
+        {
+            //Console.WriteLine($"LoadString: {pathInfo.FullName} not exists");
+            return String.Empty;
+        }
+
+        SecureFileInfo fi = new SecureFileInfo(this.Bridge,
+            ResolveFilePath(pathInfo, name, type));
+
+        if (!fi.Exists)
+        {
+            //Console.WriteLine($"LoadString: {fi.FullName} not exists");
+            return null;
+        }
+
+        return File.ReadAllText(fi.FullName);
+    }
+
+    public Dictionary<string, string> LoadStrings(string[] names, StorageBlobType type = StorageBlobType.Normal)
+    {
+        var pathInfo = this.CurrentPathInfo(false);
+
+        Dictionary<string, string> ret = new Dictionary<string, string>();
+        foreach (string n in names)
+        {
+            string name = n;
 
             if (name.StartsWith(EncPrefix))
             {
@@ -482,8 +502,7 @@ public class FileSystemStorage : IStorage, IStorage2
 
             if (!pathInfo.Exists)
             {
-                //Console.WriteLine($"LoadString: {pathInfo.FullName} not exists");
-                return String.Empty;
+                continue;
             }
 
             SecureFileInfo fi = new SecureFileInfo(this.Bridge,
@@ -491,171 +510,125 @@ public class FileSystemStorage : IStorage, IStorage2
 
             if (!fi.Exists)
             {
-                //Console.WriteLine($"LoadString: {fi.FullName} not exists");
-                return null;
+                continue;
             }
 
-            return File.ReadAllText(fi.FullName);
+            ret.Add(name, File.ReadAllText(fi.FullName));
         }
-    }
 
-    public Dictionary<string, string> LoadStrings(string[] names, StorageBlobType type = StorageBlobType.Normal)
-    {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
-        {
-            var pathInfo = this.CurrentPathInfo(false);
-
-            Dictionary<string, string> ret = new Dictionary<string, string>();
-            foreach (string n in names)
-            {
-                string name = n;
-
-                if (name.StartsWith(EncPrefix))
-                {
-                    name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
-                    name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
-                    if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
-                    {
-                        pathInfo = pathInfo.Parent;
-                    }
-                }
-
-                if (!pathInfo.Exists)
-                {
-                    continue;
-                }
-
-                SecureFileInfo fi = new SecureFileInfo(this.Bridge,
-                    ResolveFilePath(pathInfo, name, type));
-
-                if (!fi.Exists)
-                {
-                    continue;
-                }
-
-                ret.Add(name, File.ReadAllText(fi.FullName));
-            }
-
-            return ret;
-        }
+        return ret;
     }
 
     public bool Remove(string name, StorageBlobType type = StorageBlobType.Normal, bool recursive = false)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentPathInfo(false);
+
+        if (name.StartsWith(EncPrefix))
         {
-            var pathInfo = this.CurrentPathInfo(false);
-
-            if (name.StartsWith(EncPrefix))
+            name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
+            name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
+            if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
             {
-                name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
-                name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
-                if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
+                pathInfo = pathInfo.Parent;
+            }
+        }
+
+        ValidateName(name);
+
+        while (name.Contains(@"\\"))
+        {
+            name = name.Replace(@"\\", @"\");
+        }
+
+        while (name.Contains(@"//"))
+        {
+            name = name.Replace(@"//", @"/");
+        }
+
+        foreach (string slash in new string[] { "/", @"\" })
+        {
+            if (name.Contains(slash))
+            {
+                int lastPos = name.LastIndexOf(slash);
+                pathInfo = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/" + name.Substring(0, lastPos)));
+                name = name.Substring(lastPos + 1, name.Length - lastPos - 1);
+            }
+        }
+
+        if (!pathInfo.Exists)
+        {
+            return true;
+        }
+
+        if (type == StorageBlobType.Folder)
+        {
+            SecureDirectoryInfo folder = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(Path.Combine(pathInfo.FullName, name)));
+            folder.Remove(recursive);
+
+            return true;
+        }
+        else
+        {
+
+            SecureFileInfo fi = new SecureFileInfo(this.Bridge,
+                ResolveFilePath(pathInfo, name, type));
+
+            fi.Delete();
+
+            if (recursive)
+            {
+                foreach (var rfiles in pathInfo.GetFiles(name + ".*"))
                 {
-                    pathInfo = pathInfo.Parent;
+                    rfiles.Delete();
                 }
             }
 
-            ValidateName(name);
 
-            while (name.Contains(@"\\"))
-            {
-                name = name.Replace(@"\\", @"\");
-            }
-
-            while (name.Contains(@"//"))
-            {
-                name = name.Replace(@"//", @"/");
-            }
-
-            foreach (string slash in new string[] { "/", @"\" })
-            {
-                if (name.Contains(slash))
-                {
-                    int lastPos = name.LastIndexOf(slash);
-                    pathInfo = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/" + name.Substring(0, lastPos)));
-                    name = name.Substring(lastPos + 1, name.Length - lastPos - 1);
-                }
-            }
-
-            if (!pathInfo.Exists)
-            {
-                return true;
-            }
-
-            if (type == StorageBlobType.Folder)
-            {
-                SecureDirectoryInfo folder = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(Path.Combine(pathInfo.FullName, name)));
-                folder.Remove(recursive);
-
-                return true;
-            }
-            else
-            {
-
-                SecureFileInfo fi = new SecureFileInfo(this.Bridge,
-                    ResolveFilePath(pathInfo, name, type));
-
-                fi.Delete();
-
-                if (recursive)
-                {
-                    foreach (var rfiles in pathInfo.GetFiles(name + ".*"))
-                    {
-                        rfiles.Delete();
-                    }
-                }
-
-
-                return true;
-            }
+            return true;
         }
     }
 
     public string[] GetUserAccess(string name, Type storageToolType = null)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentPathInfo(false, storageToolType);
+
+        if (name.StartsWith(EncPrefix))
         {
-            var pathInfo = this.CurrentPathInfo(false, storageToolType);
-
-            if (name.StartsWith(EncPrefix))
+            name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
+            name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
+            if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
             {
-                name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
-                name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
-                if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
-                {
-                    pathInfo = pathInfo.Parent;
-                }
+                pathInfo = pathInfo.Parent;
             }
+        }
 
-            ValidateName(name);
+        ValidateName(name);
 
-            while (name.Contains(@"\\"))
-            {
-                name = name.Replace(@"\\", @"\");
-            }
+        while (name.Contains(@"\\"))
+        {
+            name = name.Replace(@"\\", @"\");
+        }
 
-            name = name.Replace("\\", "/");
+        name = name.Replace("\\", "/");
 
-            if (name.Contains(@"/"))
-            {
-                int lastPos = name.LastIndexOf(@"/");
-                pathInfo = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/" + name.Substring(0, lastPos), storageToolType));
-                name = name.Substring(lastPos + 1, name.Length - lastPos - 1);
-            }
+        if (name.Contains(@"/"))
+        {
+            int lastPos = name.LastIndexOf(@"/");
+            pathInfo = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/" + name.Substring(0, lastPos), storageToolType));
+            name = name.Substring(lastPos + 1, name.Length - lastPos - 1);
+        }
 
-            var directoryInfo = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/" + name, storageToolType));
-            if (directoryInfo.Exists)
-            {
-                pathInfo = directoryInfo;
-                name = "_";   // Directory -> _.acl
-            }
+        var directoryInfo = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/" + name, storageToolType));
+        if (directoryInfo.Exists)
+        {
+            pathInfo = directoryInfo;
+            name = "_";   // Directory -> _.acl
+        }
 
-            var aclFile = new FileInfo(EnsureInToolRoot(pathInfo.FullName + @"/" + name + ".acl", storageToolType));
-            if (aclFile.Exists)
-            {
-                return JSerializer.Deserialize<string[]>(File.ReadAllText(aclFile.FullName));
-            }
+        var aclFile = new FileInfo(EnsureInToolRoot(pathInfo.FullName + @"/" + name + ".acl", storageToolType));
+        if (aclFile.Exists)
+        {
+            return JSerializer.Deserialize<string[]>(File.ReadAllText(aclFile.FullName));
         }
 
         return null;
@@ -663,95 +636,89 @@ public class FileSystemStorage : IStorage, IStorage2
 
     public bool SetUserAccess(string name, string[] access, Type storageToolType = null)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentPathInfo(false, storageToolType);
+
+        if (name.StartsWith(EncPrefix))
         {
-            var pathInfo = this.CurrentPathInfo(false, storageToolType);
-
-            if (name.StartsWith(EncPrefix))
+            name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
+            name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
+            if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
             {
-                name = name.Substring(EncPrefix.Length, name.Length - EncPrefix.Length);
-                name = Bridge.SecurityDecryptString(name, (int)CustomPasswords.ApiStoragePassword, CryptoStrength.AES256);
-                if (!String.IsNullOrWhiteSpace(Bridge.CurrentUser.Username))
-                {
-                    pathInfo = pathInfo.Parent;
-                }
+                pathInfo = pathInfo.Parent;
             }
-
-            ValidateName(name);
-
-            while (name.Contains(@"\\"))
-            {
-                name = name.Replace(@"\\", @"\");
-            }
-
-            name = name.Replace("\\", "/");
-
-            if (name.Contains(@"/"))
-            {
-                int lastPos = name.LastIndexOf(@"/");
-                pathInfo = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/" + name.Substring(0, lastPos), storageToolType));
-                name = name.Substring(lastPos + 1, name.Length - lastPos - 1);
-            }
-
-            var directoryInfo = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/" + name, storageToolType));
-            if (directoryInfo.Exists)
-            {
-                pathInfo = directoryInfo;
-                name = "_";   // Directory -> _.acl
-            }
-
-            var aclFile = new FileInfo(EnsureInToolRoot(pathInfo.FullName + @"/" + name + ".acl", storageToolType));
-
-            access = access.Where(a => !String.IsNullOrWhiteSpace(a))
-                           .ToArray();
-
-            if (access.Length > 0)
-            {
-                File.WriteAllText(aclFile.FullName, JSerializer.Serialize(access));
-            }
-            else
-            {
-                File.Delete(aclFile.FullName);
-            }
-
-            return true;
         }
+
+        ValidateName(name);
+
+        while (name.Contains(@"\\"))
+        {
+            name = name.Replace(@"\\", @"\");
+        }
+
+        name = name.Replace("\\", "/");
+
+        if (name.Contains(@"/"))
+        {
+            int lastPos = name.LastIndexOf(@"/");
+            pathInfo = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/" + name.Substring(0, lastPos), storageToolType));
+            name = name.Substring(lastPos + 1, name.Length - lastPos - 1);
+        }
+
+        var directoryInfo = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/" + name, storageToolType));
+        if (directoryInfo.Exists)
+        {
+            pathInfo = directoryInfo;
+            name = "_";   // Directory -> _.acl
+        }
+
+        var aclFile = new FileInfo(EnsureInToolRoot(pathInfo.FullName + @"/" + name + ".acl", storageToolType));
+
+        access = access.Where(a => !String.IsNullOrWhiteSpace(a))
+                       .ToArray();
+
+        if (access.Length > 0)
+        {
+            File.WriteAllText(aclFile.FullName, JSerializer.Serialize(access));
+        }
+        else
+        {
+            File.Delete(aclFile.FullName);
+        }
+
+        return true;
     }
 
     public string[] GetNames(bool includeFiles = true, bool includeDirectories = true, StorageBlobType blobType = StorageBlobType.Normal)
     {
         List<string> names = new List<string>();
 
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentPathInfo(false);
+
+        if (pathInfo.Exists)
         {
-            var pathInfo = this.CurrentPathInfo(false);
-
-            if (pathInfo.Exists)
+            if (includeFiles)
             {
-                if (includeFiles)
+                foreach (SecureFileInfo fi in pathInfo.GetFiles(FilenameWithExtentsion("*", blobType)))
                 {
-                    foreach (SecureFileInfo fi in pathInfo.GetFiles(FilenameWithExtentsion("*", blobType)))
+                    if (fi.Name.StartsWith("_") || fi.Name.StartsWith("."))
                     {
-                        if (fi.Name.StartsWith("_") || fi.Name.StartsWith("."))
-                        {
-                            continue;
-                        }
-
-                        names.Add(fi.Name.Substring(0, fi.Name.Length - fi.Extension.Length));
+                        continue;
                     }
+
+                    names.Add(fi.Name.Substring(0, fi.Name.Length - fi.Extension.Length));
                 }
+            }
 
-                if (includeDirectories)
+            if (includeDirectories)
+            {
+                foreach (var di in pathInfo.GetDirectories())
                 {
-                    foreach (var di in pathInfo.GetDirectories())
+                    if (di.Name.StartsWith("_") || di.Name.StartsWith("."))
                     {
-                        if (di.Name.StartsWith("_") || di.Name.StartsWith("."))
-                        {
-                            continue;
-                        }
-
-                        names.Add(di.Name);
+                        continue;
                     }
+
+                    names.Add(di.Name);
                 }
             }
         }
@@ -764,20 +731,17 @@ public class FileSystemStorage : IStorage, IStorage2
 
     public bool SetItemOrder(string[] order)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentPathInfo(false);
+        if (pathInfo.Exists)
         {
-            var pathInfo = this.CurrentPathInfo(false);
-            if (pathInfo.Exists)
+            var fi = new SecureFileInfo(this.Bridge, $"{pathInfo.FullName}/.itemorder");
+            try
             {
-                var fi = new SecureFileInfo(this.Bridge, $"{pathInfo.FullName}/.itemorder");
-                try
-                {
-                    fi.Delete();
-                }
-                catch { }
-
-                File.WriteAllLines(fi.FullName, order);
+                fi.Delete();
             }
+            catch { }
+
+            File.WriteAllLines(fi.FullName, order);
         }
 
         return true;
@@ -785,48 +749,42 @@ public class FileSystemStorage : IStorage, IStorage2
 
     public string[] GetItemOrder()
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        try
         {
-            try
+            var pathInfo = this.CurrentPathInfo(false);
+            var fi = new SecureFileInfo(this.Bridge, $"{pathInfo.FullName}/.itemorder");
+            if (fi.Exists)
             {
-                var pathInfo = this.CurrentPathInfo(false);
-                var fi = new SecureFileInfo(this.Bridge, $"{pathInfo.FullName}/.itemorder");
-                if (fi.Exists)
-                {
-                    return File.ReadAllLines(fi.FullName);
-                }
+                return File.ReadAllLines(fi.FullName);
             }
-            catch { }
-
-            return null;
         }
+        catch { }
+
+        return null;
     }
 
     public Dictionary<string, string[]> GetAllNames()
     {
         Dictionary<string, string[]> allNames = new Dictionary<string, string[]>();
 
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentPathInfo(false);
+        if (!String.IsNullOrWhiteSpace(this.Bridge.CurrentUser.Username))
         {
-            var pathInfo = this.CurrentPathInfo(false);
-            if (!String.IsNullOrWhiteSpace(this.Bridge.CurrentUser.Username))
-            {
-                pathInfo = pathInfo.Parent;
-            }
+            pathInfo = pathInfo.Parent;
+        }
 
-            if (pathInfo.Exists)
+        if (pathInfo.Exists)
+        {
+            foreach (SecureDirectoryInfo userDirectory in pathInfo.GetDirectories())
             {
-                foreach (SecureDirectoryInfo userDirectory in pathInfo.GetDirectories())
+                List<string> names = new List<string>();
+                foreach (SecureFileInfo fi in userDirectory.GetFiles(FilenameWithExtentsion("*", StorageBlobType.Normal)))
                 {
-                    List<string> names = new List<string>();
-                    foreach (SecureFileInfo fi in userDirectory.GetFiles(FilenameWithExtentsion("*", StorageBlobType.Normal)))
-                    {
-                        names.Add(fi.Name.Substring(0, fi.Name.Length - fi.Extension.Length));
-                    }
-
-                    names.Sort();
-                    allNames.Add(userDirectory.Name.StorageDirectory2Username(), names.ToArray());
+                    names.Add(fi.Name.Substring(0, fi.Name.Length - fi.Extension.Length));
                 }
+
+                names.Sort();
+                allNames.Add(userDirectory.Name.StorageDirectory2Username(), names.ToArray());
             }
         }
 
@@ -836,15 +794,12 @@ public class FileSystemStorage : IStorage, IStorage2
     public string[] GetDirectoryNames(string subDir = "", string filter = "")
     {
         List<string> names = new List<string>();
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentRawPathInfo(subDir);
+        if (pathInfo.Exists)
         {
-            var pathInfo = this.CurrentRawPathInfo(subDir);
-            if (pathInfo.Exists)
+            foreach (SecureDirectoryInfo di in String.IsNullOrWhiteSpace(filter) ? pathInfo.GetDirectories() : pathInfo.GetDirectories(filter.Replace("%", "*")))
             {
-                foreach (SecureDirectoryInfo di in String.IsNullOrWhiteSpace(filter) ? pathInfo.GetDirectories() : pathInfo.GetDirectories(filter.Replace("%", "*")))
-                {
-                    names.Add(di.Name);
-                }
+                names.Add(di.Name);
             }
         }
         return names.ToArray();
@@ -897,128 +852,110 @@ public class FileSystemStorage : IStorage, IStorage2
 
     public bool SetUniqueIndexItem(string indexName, string key, string val)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.GetCurrentIndexPathInfo(false);
+
+        indexName = indexName.Username2StorageDirectory(); // Index ist oft Username
+        ValidatePathPart(indexName);
+
+        var indexDirectory = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName));
+        if (!indexDirectory.Exists)
         {
-            var pathInfo = this.GetCurrentIndexPathInfo(false);
-
-            indexName = indexName.Username2StorageDirectory(); // Index ist oft Username
-            ValidatePathPart(indexName);
-
-            var indexDirectory = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName));
-            if (!indexDirectory.Exists)
-            {
-                indexDirectory.Create();
-            }
-
-            ValidateName(key);
-            File.WriteAllText(EnsureInToolRoot(indexDirectory.FullName + @"/" + key + ".idx"), val);
-
-            return true;
+            indexDirectory.Create();
         }
+
+        ValidateName(key);
+        File.WriteAllText(EnsureInToolRoot(indexDirectory.FullName + @"/" + key + ".idx"), val);
+
+        return true;
     }
 
     public string GetUniqueIndexItem(string indexName, string key)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.GetCurrentIndexPathInfo(false);
+
+        indexName = indexName.Username2StorageDirectory(); // Index ist oft Username
+        ValidatePathPart(indexName);
+        ValidatePathPart(key);
+
+        var fi = new SecureFileInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName + @"/" + key + ".idx"));
+        if (!fi.Exists)
         {
-            var pathInfo = this.GetCurrentIndexPathInfo(false);
-
-            indexName = indexName.Username2StorageDirectory(); // Index ist oft Username
-            ValidatePathPart(indexName);
-            ValidatePathPart(key);
-
-            var fi = new SecureFileInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName + @"/" + key + ".idx"));
-            if (!fi.Exists)
-            {
-                return String.Empty;
-            }
-
-            return File.ReadAllText(fi.FullName);
+            return String.Empty;
         }
+
+        return File.ReadAllText(fi.FullName);
     }
 
     public string[] GetUniqueIndexKeys(string indexName)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.GetCurrentIndexPathInfo(false);
+
+        indexName = indexName.Username2StorageDirectory(); // Index ist oft Username
+        ValidatePathPart(indexName);
+
+        List<string> keys = new List<string>();
+        var di = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName + @"/"));
+        if (!di.Exists)
         {
-            var pathInfo = this.GetCurrentIndexPathInfo(false);
-
-            indexName = indexName.Username2StorageDirectory(); // Index ist oft Username
-            ValidatePathPart(indexName);
-
-            List<string> keys = new List<string>();
-            var di = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName + @"/"));
-            if (!di.Exists)
-            {
-                return keys.ToArray();
-            }
-
-            foreach (var fi in di.GetFiles("*.idx").Where(f => f.Extension.ToLower() == ".idx"))  //.NET Framework erkennt sonst auch "*.idx__" files, mit Core werden nur *.idx erkannt :/
-            {
-                keys.Add(fi.Name.Substring(0, fi.Name.Length - fi.Extension.Length));
-            }
             return keys.ToArray();
         }
+
+        foreach (var fi in di.GetFiles("*.idx").Where(f => f.Extension.ToLower() == ".idx"))  //.NET Framework erkennt sonst auch "*.idx__" files, mit Core werden nur *.idx erkannt :/
+        {
+            keys.Add(fi.Name.Substring(0, fi.Name.Length - fi.Extension.Length));
+        }
+        return keys.ToArray();
     }
 
     public bool RemoveUniqueIndexItem(string indexName, string key)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.GetCurrentIndexPathInfo(false);
+
+        indexName = indexName.Username2StorageDirectory(); // Index ist oft Username
+        ValidatePathPart(indexName);
+        ValidatePathPart(key);
+
+        var fi = new SecureFileInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName + @"/" + key + ".idx"));
+        fi.Delete();
+
+        var di = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName));
+        if (di.GetFiles("*.idx").Count() == 0)
         {
-            var pathInfo = this.GetCurrentIndexPathInfo(false);
-
-            indexName = indexName.Username2StorageDirectory(); // Index ist oft Username
-            ValidatePathPart(indexName);
-            ValidatePathPart(key);
-
-            var fi = new SecureFileInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName + @"/" + key + ".idx"));
-            fi.Delete();
-
-            var di = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName));
-            if (di.GetFiles("*.idx").Count() == 0)
-            {
-                di.Remove(false);
-            }
-
-            return true;
+            di.Remove(false);
         }
+
+        return true;
     }
 
     public string SaveTempDataString(string dataString, int expireMinutes)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentPathInfo(true);
+
+        string name = "temp" + Guid.NewGuid().ToString("N").ToLower();
+
+        SecureFileInfo fi = new SecureFileInfo(this.Bridge, pathInfo.FullName + @"/" + name + ".tmp");
+        if (!fi.Directory.Exists)
         {
-            var pathInfo = this.CurrentPathInfo(true);
-
-            string name = "temp" + Guid.NewGuid().ToString("N").ToLower();
-
-            SecureFileInfo fi = new SecureFileInfo(this.Bridge, pathInfo.FullName + @"/" + name + ".tmp");
-            if (!fi.Directory.Exists)
-            {
-                fi.Directory.Create();
-            }
-
-            File.WriteAllText(fi.FullName, dataString);
-
-            return name;
+            fi.Directory.Create();
         }
+
+        File.WriteAllText(fi.FullName, dataString);
+
+        return name;
     }
 
     public string LoadTempDataString(string id)
     {
-        using (var impersonateContext = this.Bridge.Impersonator().ImpersonateContext(true))
+        var pathInfo = this.CurrentPathInfo(true);
+
+        ValidateName(id);
+        SecureFileInfo fi = new SecureFileInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/" + id + ".tmp"));
+        if (fi.Exists)
         {
-            var pathInfo = this.CurrentPathInfo(true);
-
-            ValidateName(id);
-            SecureFileInfo fi = new SecureFileInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/" + id + ".tmp"));
-            if (fi.Exists)
-            {
-                return System.IO.File.ReadAllText(fi.FullName);
-            }
-
-            return String.Empty;
+            return System.IO.File.ReadAllText(fi.FullName);
         }
+
+        return String.Empty;
     }
 
     #endregion

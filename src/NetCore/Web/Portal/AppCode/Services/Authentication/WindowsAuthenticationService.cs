@@ -69,70 +69,52 @@ public class WindowsAuthenticationService : IPortalAuthenticationService
 
         if (!String.IsNullOrEmpty(_config[PortalConfigKeys.SecurityWindowsGetGroupDirectoryEntry]))
         {
-            IImpersonateUser impersonateUser = null;
-            try
+            string u = user, domain = String.Empty;
+            StringBuilder groups = new StringBuilder();
+            if (u.Contains(@"\"))
             {
-                string[] impuser = _config[PortalConfigKeys.ImpersonateUser].Split('|');
-                if (impuser != null && impuser.Length == 3)
-                {
-                    impersonateUser = impersonateUser = ActiveDirectoryFactory.InterfaceImplementation<IImpersonateUser>();
-                    impersonateUser.Impersonate(impuser[0], impuser[1], impuser[2]);
-                }
+                domain = user.Substring(0, user.IndexOf(@"\"));
+                u = u.Substring(domain.Length + 1, u.Length - domain.Length - 1);
 
-                string u = user, domain = String.Empty;
-                StringBuilder groups = new StringBuilder();
-                if (u.Contains(@"\"))
+                string domainSubstitute = _config[PortalConfigKeys.SecurityWindowsDomainSubstitute];
+                if (!String.IsNullOrEmpty(domainSubstitute))
                 {
-                    domain = user.Substring(0, user.IndexOf(@"\"));
-                    u = u.Substring(domain.Length + 1, u.Length - domain.Length - 1);
-
-                    string domainSubstitute = _config[PortalConfigKeys.SecurityWindowsDomainSubstitute];
-                    if (!String.IsNullOrEmpty(domainSubstitute))
+                    int pos = domainSubstitute.IndexOf("=");
+                    if (pos != -1)
                     {
-                        int pos = domainSubstitute.IndexOf("=");
-                        if (pos != -1)
-                        {
-                            string d1 = domainSubstitute.Substring(0, pos);
-                            string d2 = domainSubstitute.Substring(pos + 1, domainSubstitute.Length - pos - 1);
+                        string d1 = domainSubstitute.Substring(0, pos);
+                        string d2 = domainSubstitute.Substring(pos + 1, domainSubstitute.Length - pos - 1);
 
-                            if (d1.ToLower() == domain.ToLower())
-                            {
-                                domain = d2;
-                            }
+                        if (d1.ToLower() == domain.ToLower())
+                        {
+                            domain = d2;
                         }
                     }
                 }
-
-                string dea = _config[PortalConfigKeys.SecurityWindowsGetGroupDirectoryEntry];
-                dea = dea.Replace("[DOMAIN]", domain);
-                var adQuery = ActiveDirectoryFactory.InterfaceImplementation<IAdQuery>(dea);
-                bool recursiveSearch = _config.Get<bool>(PortalConfigKeys.SecurityWindowsGetGroupRecursiv);
-                windowsUser.UserRoles =
-                    (adQuery.UserRoles(u, recursiveSearch) ?? new string[0])
-                    .OrderBy(r => r)
-                    .ToArray();
-
-                bool succeeded = windowsUser.UserRoles != null && windowsUser.UserRoles.Length > 0;
-                var thinedUserRoles = ThinUserRolesFromAllCMS(windowsUser.UserRoles, await _api.ApiCmsUserRoles(context.Request), true);
-
-                if (thinedUserRoles != null)
-                {
-                    windowsUser.UserRoles = thinedUserRoles.OrderBy(r => r).ToArray();
-                }
-
-                windowsUser.UserRoles = UserManagement.AppendUserPrefix(windowsUser.UserRoles, UserType.WindowsGroup);
-
-                if (cache == true && _cache.AllCmsRoles != null)
-                {
-                    _cache.SetUserRoles("windows-auth:" + user, windowsUser.UserRoles);
-                }
             }
-            finally
+
+            string dea = _config[PortalConfigKeys.SecurityWindowsGetGroupDirectoryEntry];
+            dea = dea.Replace("[DOMAIN]", domain);
+            var adQuery = ActiveDirectoryFactory.InterfaceImplementation<IAdQuery>(dea);
+            bool recursiveSearch = _config.Get<bool>(PortalConfigKeys.SecurityWindowsGetGroupRecursiv);
+            windowsUser.UserRoles =
+                (adQuery.UserRoles(u, recursiveSearch) ?? new string[0])
+                .OrderBy(r => r)
+                .ToArray();
+
+            bool succeeded = windowsUser.UserRoles != null && windowsUser.UserRoles.Length > 0;
+            var thinedUserRoles = ThinUserRolesFromAllCMS(windowsUser.UserRoles, await _api.ApiCmsUserRoles(context.Request), true);
+
+            if (thinedUserRoles != null)
             {
-                if (impersonateUser != null)
-                {
-                    impersonateUser.Undo();
-                }
+                windowsUser.UserRoles = thinedUserRoles.OrderBy(r => r).ToArray();
+            }
+
+            windowsUser.UserRoles = UserManagement.AppendUserPrefix(windowsUser.UserRoles, UserType.WindowsGroup);
+
+            if (cache == true && _cache.AllCmsRoles != null)
+            {
+                _cache.SetUserRoles("windows-auth:" + user, windowsUser.UserRoles);
             }
         }
 

@@ -871,3 +871,22 @@ body .webportal-layout-footer {
 
     .security-report .sr-pill.sr-risk-high { background: #fdecea; color: #7f1d1d; font-weight: 600; }
     .security-report .sr-pill.sr-risk-medium { background: #fff4e5; color: #663c00; }
+
+.security-report .sr-version { font-weight: normal; font-size: .8em; color: var(--webgis-page-muted); }
+.security-report .sr-profile { margin: 0 0 8px; font-size: .9em; color: var(--webgis-page-muted); }
+.security-report .sr-card-profile { margin: 0 0 4px; }
+    .security-report .sr-card-profile b { display: inline-block; min-width: 70px; }
+.security-report .sr-instance { margin-top: 24px; }
+
+.security-report .sr-group { border: 1px solid var(--webgis-page-border); border-radius: 8px; margin: 0 0 10px; background: #fff; }
+    .security-report .sr-group > summary { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 12px; cursor: pointer; background: var(--webgis-page-subtle); border-radius: 8px; list-style: none; }
+    .security-report .sr-group > summary::-webkit-details-marker { display: none; }
+    .security-report .sr-group > summary::before { content: '\25B8'; color: var(--webgis-page-muted); }
+    .security-report .sr-group[open] > summary::before { content: '\25BE'; }
+    .security-report .sr-group[open] > summary { border-bottom: 1px solid var(--webgis-page-border); border-radius: 8px 8px 0 0; }
+    .security-report .sr-group .sr-table { table-layout: fixed; width: 100%; }
+    .security-report .sr-group .sr-table td { overflow-wrap: anywhere; }
+    .security-report .sr-group .sr-table code { white-space: normal; }
+.security-report .sr-group-title { font-weight: 600; min-width: 260px; }
+.security-report .sr-group-status { font-size: .9em; color: var(--webgis-page-muted); }
+.security-report .sr-group-count { margin-left: auto; font-size: .85em; color: var(--webgis-page-muted); }

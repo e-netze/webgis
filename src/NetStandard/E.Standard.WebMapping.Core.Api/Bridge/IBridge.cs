@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Net;
 using System.Threading.Tasks;
 
-using E.Standard.ActiveDirectory;
 using E.Standard.Drawing.Models;
 using E.Standard.Localization.Abstractions;
 using E.Standard.Security.Cryptography.Abstractions;
@@ -150,8 +149,6 @@ public interface IBridge : IAppCryptography
     Task<IDictionary<T, T>> GetLookupValues<T>(IApiObjectBridge apiObject, string term = "", string parameter = "", Dictionary<string, string> replacements = null, string serviceId = "", string layerId = "");
 
     IMap TemporaryMapObject();
-
-    IImpersonator Impersonator();
 
     Task<IFeatureWorkspace> TryGetFeatureWorkspace(string serviceId, string layerId);
 

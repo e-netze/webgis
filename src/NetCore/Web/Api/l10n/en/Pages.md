@@ -159,7 +159,7 @@
 
 # security-report: Security report
 ## title: Security report
-## intro: Shows the security-relevant settings of the api.config, their risk and an assessment for internet and intranet installations. The recommendations correspond to the table "Overview of all security-relevant keys" in the security annex of the admin documentation. Secrets and connection strings are only shown as set / not set.
+## intro: Shows the security-relevant settings of the api.config and the portal.config, grouped by topic, their risk and an assessment for internet and intranet installations. Further instances (e.g. staging, production) can be included via security:report-instances in the api.config. If an installation profile is set for an instance ({0} = internet | intranet), only the assessment for this profile is shown. The settings of the portal and further instances are read via a protected, encrypted endpoint of the respective instance (all instances must use the same crypto keys). The recommendations correspond to the table "Overview of all security-relevant keys" in the security annex of the admin documentation. Secrets and connection strings are only shown as set / not set.
 ## docs-link: Open security annex
 ## docs-url: https://docs.webgiscloud.com/en/webgis/annex/security.html
 ## login-disabled: The subscriber login is disabled (allow-subscriber-login). Settings that only affect the login are shown as not relevant.
@@ -205,3 +205,20 @@
 ## mfa-na: Not available
 ## yes: yes
 ## no: no
+## unavailable: Not available
+## profile: Profile
+## no-profile-short: No installation profile set
+## no-profile: No installation profile set ({0} in the {1}). The assessments for internet and intranet are shown.
+## group-risk: Risk of the topic
+## keys-count: {0} keys
+## group-authentication: Login & registration
+## group-sessions-cookies: Sessions & cookies
+## group-password-policy: Password policy
+## group-brute-force: Brute-force protection (captcha/lockout)
+## group-admin-endpoints: Admin endpoints
+## group-tls-csrf: TLS & CSRF
+## group-embedding-header-auth: Embedding & header auth
+## group-external-content: External content
+## group-data-queries: Data & queries
+## group-reverse-proxy: Reverse proxy
+## group-legacy: Legacy

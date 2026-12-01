@@ -70,8 +70,6 @@ public class PortalConfigKeys
     public const string KeyValueAsideCacheProvider = ConfigurationSectionName + ":cache-aside-provider";
     public const string KeyValueAsideCacheConnectionString = ConfigurationSectionName + ":cache-aside-connectionstring";
 
-    public const string ImpersonateUser = ConfigurationSectionName + ":ImpersonateUser";
-
     public const string MapViewHelpUrl = ConfigurationSectionName + ":map-viewer-help-url";
 
     public const string UseDeChunkerMiddleware = ConfigurationSectionName + ":use-dechunker-middleware";
