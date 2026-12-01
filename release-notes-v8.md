@@ -62,6 +62,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-report)
 - New key `security:instance-profile` (`internet` or `intranet`) in `api.config` and `portal.config`: the security report shows only the evaluation for this profile.
   [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security)
+- The portal page can be customized through its `portal.css` with stable CSS hooks (hide sidebar or header, banner instead of header, hide heading), the banner image can be uploaded for each portal page again, and the heading "Karten" can be replaced via the new *Heading* field.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/css-styling/examples-portal-css.html#css-portal-examples)
 
 ### Fixed
 
@@ -74,6 +76,9 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 - Security: Fixed SQL injection in the Oracle edit workspace; date/time conversion values such as `to_date('...','...')` are now bound as parameters, nested expressions or subselects are stored as plain text. No configuration change required.
 - Security: Fixed Zip Slip in the CMS import; zip files with entries outside the CMS root (`..`, absolute paths) are rejected, and imports are limited to 50,000 entries, 50 MB per entry and 500 MB in total. Exports created by the CMS are not affected.
 - Security: The CMS no longer runs without authentication when `_config/application-security.config` is missing; it is then only accessible from localhost.
+- Identify/Select: Features with Object ID `0` (e.g. PostGIS feature classes with an id column starting at 0) can now be identified and selected.
+  [Issue #536](https://github.com/e-netze/webgis-community/issues/536)
+- Portal: The `portal.css` of a portal page stored in `wwwroot/content/portals/{page-id}/` is loaded again when `portal-custom-content-rootpath` is not set in `portal.config`.
 ## 8.26.4501
 
 ### Upgrade notes

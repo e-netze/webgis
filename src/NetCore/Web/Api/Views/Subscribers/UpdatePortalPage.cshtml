@@ -45,8 +45,18 @@
                     @Html.TextAreaFor(m => m.Description, new { rows = 6 })
                 </div>
                 <div class="webgis-page-field">
+                    <label for="@Html.IdFor(m => m.Heading)">@L["pages.portal-edit.heading"]</label>
+                    @Html.TextBoxFor(m => m.Heading)
+                    <div class="webgis-page-help">@L["pages.portal-edit.heading-hint"]</div>
+                </div>
+                <div class="webgis-page-field">
                     <label for="banner-image">@L["pages.portal-edit.banner"]</label>
-                    <input type="file" id="banner-image" name="banner-image" accept="image/*" />
+                    <input type="file" id="banner-image" name="banner-image" accept=".jpg,.jpeg,.jfif,.pjpeg,.pjp,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp" />
+                    <div class="webgis-page-help">@L["pages.portal-edit.banner-hint"]</div>
+                    @if (!String.IsNullOrEmpty(Model.BannerId))
+                    {
+                        <label>@Html.CheckBoxFor(m => m.RemoveBanner) @L["pages.portal-edit.banner-remove"]</label>
+                    }
                 </div>
             </div>
         </section>

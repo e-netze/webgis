@@ -9,6 +9,14 @@
 @{
     ViewBag.Title = Model.PortalPageName;
     Layout = "~/Views/Shared/_Layout_empty.cshtml";
+
+    // stable css hooks for customer portal.css snippets (see docs: examples-portal-css)
+    var bodyCssClasses = new List<string>() { "webportal-view-home" };
+    if (String.IsNullOrWhiteSpace(Model.CurrentUsername)) { bodyCssClasses.Add("webportal-user-anonymous"); }
+    if (Model.IsMapAuthor) { bodyCssClasses.Add("webportal-user-map-author"); }
+    if (Model.IsContentAuthor) { bodyCssClasses.Add("webportal-user-content-author"); }
+    if (Model.IsPortalPageOwner) { bodyCssClasses.Add("webportal-user-owner"); }
+    ViewData["BodyCssClass"] = String.Join(" ", bodyCssClasses);
 }
 
 @{
@@ -21,6 +29,10 @@
 
 <link href="@(portalUrl)/lib/webportal-layout/webportal-layout.css?@(WebGISVersion.CssVersion)" rel="stylesheet" />
 <script src="@(portalUrl)/lib/webportal-layout/webportal-layout.js?@(WebGISVersion.CssVersion)"></script>
+@if (!String.IsNullOrEmpty(Model.BannerId))
+{
+    <style>body.webportal-view-home { --webportal-banner-image: url('@(portalUrl)/@(Uri.EscapeDataString(Model.PortalPageId))/Banner?v=@(Model.BannerVersion)'); }</style>
+}
 
 <script src="@(apiUrl)/lib/dompurify/purify.min.js"></script>
 <script src="@(apiUrl)/scripts/api/webgis-api.min.js?@(WebGISVersion.CssVersion)" id="webgis-api-script"></script>
@@ -138,7 +150,7 @@
 
                 <div class="page-content-frame">
                     <div class="heading">
-                        <h1>Karten</h1>
+                        <h1><span class="webportal-heading-text">@(String.IsNullOrWhiteSpace(Model.Heading) ? "Karten" : Model.Heading)</span></h1>
                     </div>
                     <p>
                         @Model.PortalPageDescription

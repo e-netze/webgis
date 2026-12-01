@@ -103,7 +103,7 @@ public class CustomContentService
     public string PagePortalCssVersion(string pageId)
     {
         string path = String.IsNullOrWhiteSpace(PortalCustomContentRootPath)
-            ? Path.Combine(_urlHelper.WWWRootPath(), "content", "companies", pageId, "portal.css").ToPlatformPath()
+            ? Path.Combine(_urlHelper.WWWRootPath(), "content", "portals", pageId, "portal.css").ToPlatformPath()
             : Path.Combine(PortalCustomContentRootPath, pageId, "portal.css").ToPlatformPath();
 
         var fi = new FileInfo(path);

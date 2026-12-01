@@ -179,6 +179,18 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - The API sends a valid admin token to every configured URL: only trusted https instances.
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-report)
   [Architecture](docs/architecture/security-report.md)
+- Portal page (`Cloud.cshtml`): stable CSS hooks, so the page can be customized through the page's `portal.css`.
+  - Body classes `webportal-view-home`, `webportal-user-anonymous`, `-map-author`, `-content-author`, `-owner`.
+  - CSS variables in `webportal-layout.css` (`--webportal-header-height`, `-footer-height`, `-sidebar-width`,
+    `-sidebar-collapsed-width`) replace the hardcoded sizes; the heading text is wrapped in `.webportal-heading-text`.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/css-styling/examples-portal-css.html#css-portal-examples)
+- Portal page banner: the existing banner upload of the portal page (subscriber administration) works again.
+  - Validated server-side (JPEG (incl. `.jfif`)/PNG/GIF/WebP via magic bytes, max. 2 MB) and can be removed. The banner is kept
+    on page updates without a new upload.
+  - Served by the Portal via `/{id}/Banner` (404 without banner, cache-busting version) and exposed as
+    `--webportal-banner-image` on the portal page.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/css-styling/examples-portal-css.html#css-portal-example-banner)
+- Portal page: new optional field *Heading* to replace the heading "Karten" (empty = "Karten").
 
 ### Fixed
 
@@ -238,6 +250,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - **!! Breaking Change !!** CMS installations (Docker, behind a reverse proxy) without `application-security.config` are
     no longer reachable remotely until the file is created (or `Username`/`Password` environment variables are set for the
     initial setup). There is no opt-out.
+- Identify/Select: Features with Object ID `0` (e.g. PostGIS tables with an id column starting at 0) could not be
+  identified or selected.
+  - Default where clauses without a filter now use `{IdFieldName}>=0` instead of `>0` (ArcServer REST
+    `FeatureLayer`/`AnnotationLayer`, `Bridge.QueryLayerAsync`/`QueryCountLayerAsync`).
+  - `FeatureCollection.OrderByIds` and the `GML:ID` attribute of `Feature` accept Oid `0`; `OrderByIds` no longer throws
+    for features without `GlobalOid`.
+  - Fixed typo "Identifiziern" in the German tool name.
+  [Issue #536](https://github.com/e-netze/webgis-community/issues/536)
+- Portal: The `portal.css` of a portal page in `wwwroot/content/portals/{page-id}/` was never loaded when
+  `portal-custom-content-rootpath` is not set (`CustomContentService.PagePortalCssVersion` looked in `content/companies`).
 
 ## 8.26.4501
 

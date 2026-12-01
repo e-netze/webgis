@@ -125,7 +125,11 @@
 ## id: Portal id
 ## name: Portal name
 ## description: Description
+## heading: Heading
+## heading-hint: Optional, shown on the portal page instead of "Karten".
 ## banner: Banner image
+## banner-hint: jpg/jfif, png, gif or webp, max. 2 MB. Usable via the portal.css of the portal page.
+## banner-remove: Remove current banner image
 ## users: Authorized users
 ## map-authors: Authorized map authors
 ## content-authors: Authorized content authors

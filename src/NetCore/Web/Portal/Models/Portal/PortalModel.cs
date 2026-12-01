@@ -13,6 +13,8 @@ public class PortalModel
     public bool AllowUserAccessSettings { get; set; }
     public bool IsContentAuthor { get; set; }
     public string BannerId { get; set; }
+    public string BannerVersion { get; set; }
+    public string Heading { get; set; }
     public string CurrentUsername { get; set; }
     public bool AllowLogout { get; set; }
     public bool AllowLogin { get; set; }

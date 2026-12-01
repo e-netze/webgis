@@ -36,6 +36,7 @@ using E.Standard.Security.Cryptography.Token;
 using E.Standard.Web.Abstractions;
 using E.Standard.WebApp.Reflection;
 using E.Standard.WebGIS.Core;
+using E.Standard.WebGIS.Core.Extensions;
 using E.Standard.WebGIS.Core.Models;
 using E.Standard.WebGIS.SDK.Services;
 using E.Standard.WebGIS.SubscriberDatabase;
@@ -52,6 +53,8 @@ namespace Api.Core.Controllers;
 [AppRole(AppRoles.SubscriberPages)]
 public partial class SubscribersController : ApiBaseController
 {
+    private const int MaxBannerImageBytes = 2 * 1024 * 1024;
+
     private readonly ILogger<SubscribersController> _logger;
     private readonly UrlHelperService _urlHelper;
     private readonly ConfigurationService _config;
@@ -942,13 +945,29 @@ public partial class SubscribersController : ApiBaseController
             parameters.Add("page-id", page.Id);
 
             var file = _uploadFiles.GetFiles(this.Request)["banner-image"];
-            if (file != null)
+            if (file != null && file.Data?.Length > 0)
             {
                 byte[] buffer = file.Data;
+
+                if (buffer.DetectRasterImageMimeType() == null)
+                {
+                    throw new Exception("Invalid banner image. Allowed formats: jpg/jfif, png, gif, webp");
+                }
+                if (buffer.Length > MaxBannerImageBytes)
+                {
+                    throw new Exception($"Banner image is too large. Max. {MaxBannerImageBytes / 1024 / 1024} MB allowed");
+                }
 
                 parameters.Add("page-banner-image", Convert.ToBase64String(buffer));
                 page.BannerId = _crypto.EncryptAuthenticated(page.Id ?? String.Empty, CryptoPurposes.ApiBridge);
             }
+            else if (page.RemoveBanner)
+            {
+                parameters.Add("page-remove-banner", "true");
+                page.BannerId = null;
+            }
+
+            page.Heading = String.IsNullOrWhiteSpace(page.Heading) ? null : page.Heading.Trim();
 
             parameters.Add("page-json", JSerializer.Serialize(page));
 

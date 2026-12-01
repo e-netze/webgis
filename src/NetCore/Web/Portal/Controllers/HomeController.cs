@@ -135,6 +135,10 @@ public class HomeController : PortalBaseController
                 AllowUserAccessSettings = _config.Get<bool>(PortalConfigKeys.AllowSubscriberAccessPageSettings) &&
                                           portalUser.Username.Equals(portal.Subscriber, StringComparison.OrdinalIgnoreCase),
                 BannerId = portal.BannerId,
+                BannerVersion = String.IsNullOrEmpty(portal.BannerId)
+                    ? null
+                    : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(portal.BannerId)))[..12].ToLowerInvariant(),
+                Heading = portal.Heading,
                 CurrentUsername = portalUser.DisplayName,
                 AllowLogout = !String.IsNullOrWhiteSpace(portalUser?.Username) &&
                                 (_cookies.HasAuthCookie(HttpContext) ||                                                        // Über (WebGIS) Cookie angemeldet
@@ -342,6 +346,34 @@ public class HomeController : PortalBaseController
             {
                 {"id",iid}
             });
+
+        return RawResponse(result.data, result.contentType);
+    }
+
+    async public Task<IActionResult> Banner(string id)
+    {
+        var portalUser = CurrentPortalUser();
+        if (portalUser == null)
+        {
+            return NotFound();
+        }
+
+        var portal = await _api.GetApiPortalPageAsync(this.HttpContext, id);
+        if (String.IsNullOrEmpty(portal?.BannerId) || !IsAuthorizedPortalUser(portal, portalUser, redirectIfNecessary: false))
+        {
+            return NotFound();
+        }
+
+        var result = await _api.CallToolMethodBytesAsync(this.HttpContext, "WebGIS.Tools.Portal.Portal", "page-banner",
+            new Dictionary<string, string>()
+            {
+                {"id", portal.BannerId}
+            });
+
+        if (result.data == null || result.data.Length == 0 || result.contentType?.StartsWith("image/") != true)
+        {
+            return NotFound();
+        }
 
         return RawResponse(result.data, result.contentType);
     }

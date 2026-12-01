@@ -125,7 +125,11 @@
 ## id: Portal-Id
 ## name: Portal-Name
 ## description: Beschreibung
+## heading: Überschrift
+## heading-hint: Optional, wird auf der Portalseite statt "Karten" angezeigt.
 ## banner: Bannerbild
+## banner-hint: jpg/jfif, png, gif oder webp, max. 2 MB. Verwendbar über die portal.css der Portalseite.
+## banner-remove: Aktuelles Bannerbild entfernen
 ## users: Berechtigte Benutzer
 ## map-authors: Berechtigte Karten-Autoren
 ## content-authors: Berechtigte Inhalts-Autoren

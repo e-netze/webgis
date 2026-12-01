@@ -6,6 +6,7 @@ using System.Text;
 using E.Standard.Json;
 using E.Standard.Security.Cryptography;
 using E.Standard.WebGIS.Core;
+using E.Standard.WebGIS.Core.Extensions;
 using E.Standard.WebGIS.Core.Models;
 using E.Standard.WebGIS.Core.Reflection;
 using E.Standard.WebMapping.Core.Api;
@@ -86,15 +87,45 @@ public class Portal : IApiServerButton, IStorageInteractions
         }
 
         string json = e["page-json"];
-
-        bridge.Storage.Save(id, json);
+        string bannerBlobName = id + ".banner-image";
 
         string bannerImage = e["page-banner-image"];
+        bool removeBanner = "true".Equals(e["page-remove-banner"], StringComparison.OrdinalIgnoreCase);
+
         if (!String.IsNullOrWhiteSpace(bannerImage))
         {
             byte[] data = Convert.FromBase64String(bannerImage);
-            bridge.Storage.Save(id + ".banner-image", data, WebMapping.Core.Api.IO.StorageBlobType.Data);
+            if (data.DetectRasterImageMimeType() == null)
+            {
+                throw new Exception("Invalid banner image. Allowed formats: jpg, png, gif, webp");
+            }
+            bridge.Storage.Save(bannerBlobName, data, WebMapping.Core.Api.IO.StorageBlobType.Data);
         }
+        else if (removeBanner)
+        {
+            if (bridge.Storage.Exists(bannerBlobName, WebMapping.Core.Api.IO.StorageBlobType.Data))
+            {
+                bridge.Storage.Remove(bannerBlobName, WebMapping.Core.Api.IO.StorageBlobType.Data);
+            }
+        }
+        else
+        {
+            // the edit form does not post the banner id => keep the existing one, otherwise the banner gets lost on every update
+            var page = JSerializer.Deserialize<ApiPortalPageDTO>(json);
+            if (page != null && String.IsNullOrEmpty(page.BannerId)
+                && bridge.Storage.Exists(id, WebMapping.Core.Api.IO.StorageBlobType.Normal)
+                && bridge.Storage.Exists(bannerBlobName, WebMapping.Core.Api.IO.StorageBlobType.Data))
+            {
+                var existingPage = JSerializer.Deserialize<ApiPortalPageDTO>(bridge.Storage.LoadString(id));
+                if (!String.IsNullOrEmpty(existingPage?.BannerId))
+                {
+                    page.BannerId = existingPage.BannerId;
+                    json = JSerializer.Serialize(page);
+                }
+            }
+        }
+
+        bridge.Storage.Save(id, json);
 
         bridge.Storage.SetUniqueIndexItem(IndexIds, id, bridge.CurrentUser.Username);
         bridge.Storage.SetUniqueIndexItem(bridge.CurrentUser.Username, id, String.Empty);
@@ -188,22 +219,26 @@ public class Portal : IApiServerButton, IStorageInteractions
     public ApiEventResponse OnBannerImage(IBridge bridge, ApiToolEventArguments e)
     {
         string id = e["id"];
-        string pageId = bridge.SecurityDecryptString(id);
-
-        string banner = pageId + "/" + pageId + ".banner-image";
+        string pageId = bridge.SecurityDecryptStringOrLegacy(id);
 
         byte[] data = null;
-        if (bridge.Storage.Exists(banner, WebMapping.Core.Api.IO.StorageBlobType.Data))
+        if (!String.IsNullOrEmpty(pageId))
         {
-            data = bridge.Storage.Load(banner, WebMapping.Core.Api.IO.StorageBlobType.Data);
-        }
-        else
-        {
-            MemoryStream ms = new MemoryStream(Properties.Resources.default_banner);
-            data = ms.ToArray();
+            string banner = pageId + "/" + pageId + ".banner-image";
+            if (bridge.Storage.Exists(banner, WebMapping.Core.Api.IO.StorageBlobType.Data))
+            {
+                data = bridge.Storage.Load(banner, WebMapping.Core.Api.IO.StorageBlobType.Data);
+            }
         }
 
-        return new ApiRawBytesEventResponse(data, "image/jpeg");
+        string mimeType = data.DetectRasterImageMimeType();
+        if (mimeType == null)
+        {
+            // no (valid) banner => empty response, the caller returns 404 (no default banner fallback)
+            return new ApiRawBytesEventResponse(Array.Empty<byte>(), "image/png");
+        }
+
+        return new ApiRawBytesEventResponse(data, mimeType);
     }
 
     [ServerToolCommand("page-content")]

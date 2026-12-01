@@ -81,7 +81,7 @@ class FeatureLayer : RestLayer,
                            .AppendWhereClause(this.Filter)
                            .OrTake(String.IsNullOrEmpty(this.IdFieldName)
                                ? "1=1"
-                               : $"{this.IdFieldName}>0");
+                               : $"{this.IdFieldName}>=0");
         var requestBuilder = new GetFeaturesRequestBuilder();
         SpatialFilter spatialFilter = filter as SpatialFilter;
 

@@ -35,6 +35,15 @@ public class ApiPortalPageDTO
     [System.Text.Json.Serialization.JsonConverter(typeof(StringConverter))]
     public string BannerId { get; set; }
 
+    [JsonProperty("heading", NullValueHandling = NullValueHandling.Ignore)]
+    [System.Text.Json.Serialization.JsonPropertyName("heading")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string Heading { get; set; }
+
+    [JsonIgnore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool RemoveBanner { get; set; }
+
     [JsonProperty("created")]
     [System.Text.Json.Serialization.JsonPropertyName("created")]
     public DateTime Created { get; set; }
