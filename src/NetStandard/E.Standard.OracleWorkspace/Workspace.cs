@@ -202,17 +202,7 @@ public class Workspace : IFeatureWorkspaceSpatialReference, IFeatureWorkspaceGeo
                         values.Append(",");
                     }
 
-                    var value = _fieldValues[field];
-                    if (IsOracleCommand(value))
-                    {
-                        values.Append(value);
-                    }
-                    else
-                    {
-                        values.Append(":p" + valuesCounter);
-                        command.Parameters.Add(new OracleParameter(":p" + valuesCounter, value));
-                    }
-                    valuesCounter++;
+                    values.Append(BuildValueExpression(command, _fieldValues[field], ref valuesCounter));
                 }
             }
 
@@ -270,11 +260,7 @@ public class Workspace : IFeatureWorkspaceSpatialReference, IFeatureWorkspaceGeo
                         set.Append(",");
                     }
 
-                    set.Append(field + "=:p" + valuesCounter);
-
-                    command.Parameters.Add(new OracleParameter(":p" + valuesCounter, _fieldValues[field]));
-
-                    valuesCounter++;
+                    set.Append(field + "=" + BuildValueExpression(command, _fieldValues[field], ref valuesCounter));
                 }
             }
 
@@ -361,34 +347,49 @@ public class Workspace : IFeatureWorkspaceSpatialReference, IFeatureWorkspaceGeo
         return String.Empty;
     }
 
-    private bool IsOracleCommand(string val)
+    // Only simple conversion calls with literal arguments are accepted, e.g. to_date('01.01.2020','DD.MM.YYYY').
+    // Literals are bound as parameters, so no client-supplied text ever becomes part of the SQL.
+    private static readonly System.Text.RegularExpressions.Regex OracleConversionRegex = new(
+        @"^\s*(?<fn>to_date|to_timestamp|to_timestamp_tz|to_char)\(\s*(?:'(?<v>[^']*)'|(?<n>[-+]?\d+(?:\.\d+)?))\s*(?:,\s*'(?<f>[^']*)'\s*)?\)\s*$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    internal static string BuildValueExpression(OracleCommand command, string value, ref int counter)
     {
-        if (val == null || !val.Trim().EndsWith(")"))
+        var match = value != null ? OracleConversionRegex.Match(value) : null;
+
+        if (match != null && match.Success)
         {
-            return false;
+            var fn = match.Groups["fn"].Value.ToLowerInvariant();
+            string arg;
+
+            if (match.Groups["n"].Success)
+            {
+                arg = match.Groups["n"].Value;
+            }
+            else
+            {
+                arg = ":p" + counter;
+                command.Parameters.Add(new OracleParameter(arg, match.Groups["v"].Value));
+                counter++;
+            }
+
+            if (match.Groups["f"].Success)
+            {
+                var formatName = ":p" + counter;
+                command.Parameters.Add(new OracleParameter(formatName, match.Groups["f"].Value));
+                counter++;
+
+                return $"{fn}({arg},{formatName})";
+            }
+
+            return $"{fn}({arg})";
         }
 
-        if (val.ToLower().Trim().StartsWith("to_date("))
-        {
-            return true;
-        }
+        var name = ":p" + counter;
+        command.Parameters.Add(new OracleParameter(name, value));
+        counter++;
 
-        if (val.ToLower().Trim().StartsWith("to_timestamp("))
-        {
-            return true;
-        }
-
-        if (val.ToLower().Trim().StartsWith("to_timestamp_tz("))
-        {
-            return true;
-        }
-
-        if (val.ToLower().Trim().StartsWith("to_char("))
-        {
-            return true;
-        }
-
-        return false;
+        return name;
     }
 
     #endregion
