@@ -54,6 +54,31 @@ public enum SecurityStatus
     NotApplicable
 }
 
+/// <summary>Installation profile of an instance (<c>security:instance-profile</c>).</summary>
+public enum SecurityProfile
+{
+    Internet,
+    Intranet
+}
+
+public static class SecurityProfileExtensions
+{
+    public const string ConfigKey = "security:instance-profile";
+
+    /// <summary>Parses the config value; <c>null</c> if not set or unknown (both profiles are shown).</summary>
+    public static SecurityProfile? ParseProfile(string? value)
+        => value?.Trim().ToLowerInvariant() switch
+        {
+            "internet" => SecurityProfile.Internet,
+            "intranet" => SecurityProfile.Intranet,
+            _ => null
+        };
+
+    /// <summary>Whether the internet (or intranet) evaluation is relevant for this profile (both, if no profile is set).</summary>
+    public static bool Shows(this SecurityProfile? profile, bool internet)
+        => profile == null || profile == (internet ? SecurityProfile.Internet : SecurityProfile.Intranet);
+}
+
 public class SecurityRuleContext
 {
     private readonly Func<string, string?> _read;
@@ -169,8 +194,12 @@ public class SecurityReportRow
     public SecurityStatus Intranet { get; init; }
 
     [JsonIgnore]
-    public bool IsFinding => Internet is SecurityStatus.Critical or SecurityStatus.Warning
-                             || Intranet is SecurityStatus.Critical or SecurityStatus.Warning;
+    public bool IsFinding => IsFindingIn(null);
+
+    /// <summary>Finding in the given profile (both profiles if <c>null</c>).</summary>
+    public bool IsFindingIn(SecurityProfile? profile)
+        => (profile.Shows(internet: true) && Internet is SecurityStatus.Critical or SecurityStatus.Warning)
+           || (profile.Shows(internet: false) && Intranet is SecurityStatus.Critical or SecurityStatus.Warning);
 }
 
 public class SecurityReportGroup
@@ -204,6 +233,8 @@ public class SecurityReportGroup
     public SecurityStatus Intranet { get; }
 
     public bool HasFindings => Rows.Any(r => r.IsFinding);
+
+    public bool HasFindingsIn(SecurityProfile? profile) => Rows.Any(r => r.IsFindingIn(profile));
 
     private static SecurityStatus Worst(IEnumerable<SecurityStatus> statuses)
     {

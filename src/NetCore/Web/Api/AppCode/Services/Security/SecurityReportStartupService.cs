@@ -35,8 +35,10 @@ public class SecurityReportStartupService : IHostedService
         {
             var report = _report.CreateReport();
 
-            Log(report, internet: true);
-            Log(report, internet: false);
+            foreach (var internet in report.Api.ShownProfiles)
+            {
+                Log(report, internet);
+            }
         }
         catch (Exception ex)
         {

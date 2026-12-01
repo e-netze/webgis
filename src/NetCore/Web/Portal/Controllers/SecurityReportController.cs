@@ -65,6 +65,7 @@ public class SecurityReportController : PortalBaseController
             Version = WebGISVersion.Version.ToString(),
             CreatedUtc = DateTime.UtcNow,
             LoginEnabled = loginEnabled,
+            Profile = SecurityProfileExtensions.ParseProfile(Read(SecurityProfileExtensions.ConfigKey)),
             Rows = SecurityReportEvaluator.Evaluate(PortalSecurityReportRules.Rules, Read, loginEnabled)
         };
 

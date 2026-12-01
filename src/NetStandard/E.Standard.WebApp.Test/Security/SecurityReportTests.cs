@@ -44,6 +44,24 @@ public class SecurityReportTests
         Assert.False(groups[0].HasFindings);
     }
 
+    [Theory]
+    [InlineData("Internet", SecurityProfile.Internet)]
+    [InlineData(" intranet ", SecurityProfile.Intranet)]
+    [InlineData("dmz", null)]
+    [InlineData(null, null)]
+    public void ParseProfile_UnknownOrEmpty_IsNull(string? value, SecurityProfile? expected)
+        => Assert.Equal(expected, SecurityProfileExtensions.ParseProfile(value));
+
+    [Fact]
+    public void IsFindingIn_OnlyConsidersTheProfile()
+    {
+        var row = new SecurityReportRow { Internet = SecurityStatus.Critical, Intranet = SecurityStatus.Ok };
+
+        Assert.True(row.IsFindingIn(null));
+        Assert.True(row.IsFindingIn(SecurityProfile.Internet));
+        Assert.False(row.IsFindingIn(SecurityProfile.Intranet));
+    }
+
     [Fact]
     public void SecurityReportData_JsonRoundtrip_KeepsRowsAndUsesEnumNames()
     {
@@ -51,6 +69,7 @@ public class SecurityReportTests
         {
             InstanceType = "portal",
             LoginEnabled = true,
+            Profile = SecurityProfile.Intranet,
             Rows = SecurityReportEvaluator.Evaluate(new[] { Rule("a", SecurityGroup.EmbeddingHeaderAuth, SecurityRisk.High) },
                                                     _ => "true", loginEnabled: true)
         };
@@ -62,6 +81,7 @@ public class SecurityReportTests
         Assert.DoesNotContain("IsFinding", json);
         Assert.Equal("portal", result.InstanceType);
         Assert.True(result.LoginEnabled);
+        Assert.Equal(SecurityProfile.Intranet, result.Profile);
         var row = Assert.Single(result.Rows);
         Assert.Equal("a", row.Key);
         Assert.Equal("true", row.Value);

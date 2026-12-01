@@ -24,6 +24,7 @@
     .sr-card-profile b { display: inline-block; min-width: 70px; }
     .sr-version { font-weight: normal; font-size: .8em; color: #777; }
     .sr-error { color: #a3211a; }
+    .sr-profile { margin: 0 0 8px; font-size: .9em; color: #555; }
     .sr-instance { margin-top: 24px; }
     .sr-card .sr-badge { margin: 0 6px 6px 0; }
     .sr-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .92em; }
@@ -52,6 +53,7 @@
     <h2>Security-Bericht</h2>
     <p>
         Zeigt die sicherheitsrelevanten Einstellungen der api.config und der portal.config, ihr Risiko und eine Bewertung für Internet- und Intranet-Installationen.
+        Ist für eine Instanz ein Installationsprofil festgelegt (@SecurityProfileExtensions.ConfigKey = internet | intranet), wird nur die Bewertung für dieses Profil angezeigt.
         Die Einstellungen des Portals werden über einen geschützten, verschlüsselten Endpoint des Portals gelesen
         (API und Portal müssen dieselben Crypto-Keys verwenden).
         Die Empfehlungen entsprechen der Tabelle "Übersicht aller sicherheitsrelevanten Schlüssel" im
@@ -75,7 +77,17 @@
                 }
                 else
                 {
-                    @foreach (var internet in new[] { true, false })
+                    <div class="sr-profile">
+                        @if (instance.Profile != null)
+                        {
+                            @:Profil: <b>@instance.Profile</b>
+                        }
+                        else
+                        {
+                            <i>Kein Installationsprofil festgelegt</i>
+                        }
+                    </div>
+                    @foreach (var internet in instance.ShownProfiles)
                     {
                         <div class="sr-card-profile">
                             <b>@(internet ? "Internet" : "Intranet")</b>
@@ -108,11 +120,15 @@
             }
             else
             {
+                if (instance.Profile == null)
+                {
+                    <p role="status">Kein Installationsprofil festgelegt (@SecurityProfileExtensions.ConfigKey in der @instance.ConfigFile). Es werden die Bewertungen für Internet und Intranet angezeigt.</p>
+                }
                 if (!instance.LoginEnabled)
                 {
                     <p role="status">Der Subscriber-Login ist deaktiviert (allow-subscriber-login). Einstellungen, die nur den Login betreffen, werden als nicht relevant angezeigt.</p>
                 }
-                <partial name="_Groups" model="instance.Groups" />
+                <partial name="_Groups" model="instance" />
             }
         </section>
     }

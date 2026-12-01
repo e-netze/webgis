@@ -115,7 +115,8 @@ public class PortalSecurityReportClient
             Version = data.Version,
             Rows = data.Rows,
             Groups = SecurityReportEvaluator.BuildGroups(data.Rows),
-            LoginEnabled = data.LoginEnabled
+            LoginEnabled = data.LoginEnabled,
+            Profile = data.Profile
         };
     }
 }

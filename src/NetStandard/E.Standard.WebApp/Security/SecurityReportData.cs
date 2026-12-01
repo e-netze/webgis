@@ -20,6 +20,9 @@ public class SecurityReportData
 
     public bool LoginEnabled { get; init; }
 
+    /// <summary>Installation profile of the instance; <c>null</c>: not set (both evaluations are relevant).</summary>
+    public SecurityProfile? Profile { get; init; }
+
     public IReadOnlyList<SecurityReportRow> Rows { get; init; } = Array.Empty<SecurityReportRow>();
 
     // enums as strings: robust if the enum members (order) differ between instance versions

@@ -46,7 +46,8 @@ public class SecurityReportService
                 Version = WebGISVersion.Version.ToString(),
                 Rows = rows,
                 Groups = SecurityReportEvaluator.BuildGroups(rows),
-                LoginEnabled = loginEnabled
+                LoginEnabled = loginEnabled,
+                Profile = SecurityProfileExtensions.ParseProfile(Read(SecurityProfileExtensions.ConfigKey))
             },
             HasEndpointCredentials = HasEndpointCredentials
         };

@@ -24,6 +24,12 @@ public class SecurityReportInstance
 
     public bool LoginEnabled { get; init; }
 
+    /// <summary>Installation profile; <c>null</c>: not set, both evaluations (internet/intranet) are shown.</summary>
+    public SecurityProfile? Profile { get; init; }
+
+    /// <summary>Profiles (internet = <c>true</c>) whose evaluation is shown for this instance.</summary>
+    public IEnumerable<bool> ShownProfiles => new[] { true, false }.Where(internet => Profile.Shows(internet));
+
     /// <summary>The report of the instance could not be read (unreachable, decryption failed, ...).</summary>
     public string? Error { get; init; }
 
