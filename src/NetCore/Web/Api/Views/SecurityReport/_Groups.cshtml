@@ -1,0 +1,67 @@
+@using Api.Core.AppCode.Services.Security
+@using static Api.Core.AppCode.Services.Security.SecurityReportTexts
+@model IReadOnlyList<SecurityReportGroup>
+
+@{
+    const string docsBase = "https://docs.webgiscloud.com/de/webgis/annex/security.html";
+}
+
+@foreach (var group in Model)
+{
+    <details class="sr-group" data-finding="@(group.HasFindings ? "1" : "0")" @(group.HasFindings ? "open" : "")>
+        <summary>
+            <span class="sr-group-title">@Group(group.Group)</span>
+            <span class="sr-pill sr-risk-@group.Risk.ToString().ToLower()" title="Risiko des Themas">@Risk(group.Risk)</span>
+            <span class="sr-group-status">Internet <span class="sr-badge sr-@Css(group.Internet)">@Icon(group.Internet) @Status(group.Internet)</span></span>
+            <span class="sr-group-status">Intranet <span class="sr-badge sr-@Css(group.Intranet)">@Icon(group.Intranet) @Status(group.Intranet)</span></span>
+            <span class="sr-group-count">@group.Rows.Count Schlüssel</span>
+        </summary>
+
+        <table class="sr-table">
+            <colgroup>
+                <col style="width:26%" /><col style="width:14%" /><col style="width:9%" /><col style="width:13%" />
+                <col style="width:7%" /><col style="width:12%" /><col style="width:12%" /><col style="width:7%" />
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>Schlüssel</th>
+                    <th>Aktueller Wert</th>
+                    <th>Standard</th>
+                    <th>Kategorie</th>
+                    <th>Risiko</th>
+                    <th>Internet</th>
+                    <th>Intranet</th>
+                    <th>Doku</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in group.Rows)
+                {
+                    <tr data-finding="@(row.IsFinding ? "1" : "0")">
+                        <td><code>@row.Key</code></td>
+                        <td>
+                            @if (row.Secret)
+                            {
+                                @(row.IsSet ? "gesetzt" : "nicht gesetzt")
+                            }
+                            else if (row.IsSet)
+                            {
+                                @row.Value
+                            }
+                            else
+                            {
+                                <i>Standard</i>
+                            }
+                        </td>
+                        <td>@row.DefaultValue</td>
+                        <td><span class="sr-pill">@Category(row.Category)</span></td>
+                        <td><span class="sr-pill sr-risk-@row.Risk.ToString().ToLower()">@Risk(row.Risk)</span></td>
+                        <td><span class="sr-badge sr-@Css(row.Internet)">@Icon(row.Internet) @Status(row.Internet)</span></td>
+                        <td><span class="sr-badge sr-@Css(row.Intranet)">@Icon(row.Intranet) @Status(row.Intranet)</span></td>
+                        <td><a href="@($"{docsBase}#{row.AnnexAnchor}")" target="_blank" rel="noopener">Anhang</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </details>
+}

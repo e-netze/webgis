@@ -50,10 +50,10 @@ public class SecurityReportStartupService : IHostedService
 
         var critical = report.Rows
             .Where(r => (internet ? r.Internet : r.Intranet) == SecurityStatus.Critical)
-            .Select(r => r.Rule.Key).ToArray();
+            .Select(r => r.Key).ToArray();
         var warnings = report.Rows
             .Where(r => (internet ? r.Internet : r.Intranet) == SecurityStatus.Warning)
-            .Select(r => r.Rule.Key).ToArray();
+            .Select(r => r.Key).ToArray();
 
         if (critical.Length > 0)
         {

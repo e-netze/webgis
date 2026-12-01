@@ -43,7 +43,13 @@ public class SecurityReportService
 
             return new SecurityReportRow
             {
-                Rule = rule,
+                Key = rule.Key,
+                DefaultValue = rule.DefaultValue,
+                Category = rule.Category,
+                Group = rule.Group,
+                Risk = rule.Risk,
+                AnnexAnchor = rule.AnnexAnchor,
+                Secret = rule.Secret,
                 IsSet = isSet,
                 Value = isSet && !rule.Secret ? context.Raw(rule.Key) : null,
                 Internet = rule.ToStatus(rule.Internet(context), context),
@@ -51,9 +57,18 @@ public class SecurityReportService
             };
         }).ToArray();
 
+        var groups = rows
+            .GroupBy(r => r.Group)
+            .OrderBy(g => g.Key)
+            .Select(g => new SecurityReportGroup(g.Key,
+                                                 SecurityReportRules.GroupRisk(g.Key, g.Select(r => r.Risk)),
+                                                 g.ToArray()))
+            .ToArray();
+
         return new SecurityReport
         {
             Rows = rows,
+            Groups = groups,
             LoginEnabled = loginEnabled,
             HasEndpointCredentials = HasEndpointCredentials
         };

@@ -1,36 +1,11 @@
 ﻿@using Api.Core.AppCode.Services.Security
+@using static Api.Core.AppCode.Services.Security.SecurityReportTexts
 @model SecurityReport
 
 @{
     ViewBag.Title = "Security-Bericht";
     Layout = "~/Views/Shared/_Layout.cshtml";
     const string docsBase = "https://docs.webgiscloud.com/de/webgis/annex/security.html";
-
-    string Css(SecurityStatus s) => s.ToString().ToLower();
-    string Icon(SecurityStatus s) => s switch
-    {
-        SecurityStatus.Ok => "✔",
-        SecurityStatus.Warning => "▲",
-        SecurityStatus.Critical => "✖",
-        SecurityStatus.Hint => "ℹ",
-        _ => "–"
-    };
-    string StatusText(SecurityStatus s) => s switch
-    {
-        SecurityStatus.Ok => "OK",
-        SecurityStatus.Warning => "Abweichung (mittel)",
-        SecurityStatus.Critical => "Abweichung (hoch)",
-        SecurityStatus.Hint => "Hinweis",
-        _ => "Nicht relevant"
-    };
-    string CategoryText(SecurityCategory c) => c switch
-    {
-        SecurityCategory.CompatibilityOptOut => "Kompatibilitäts-Opt-out",
-        SecurityCategory.FeatureEnablement => "Feature-Freischaltung",
-        _ => "Feinjustierung"
-    };
-    string RiskText(object r) => r.ToString() switch { "High" => "Hoch", "Medium" => "Mittel", "Low" => "Niedrig", _ => "Info" };
-    var statuses = new[] { SecurityStatus.Critical, SecurityStatus.Warning, SecurityStatus.Hint, SecurityStatus.Ok, SecurityStatus.NotApplicable };
 }
 
 <style>
@@ -53,6 +28,18 @@
     .sr-risk-high { background: #fde2df; color: #a3211a; font-weight: 600; }
     .sr-risk-medium { background: #fff3cd; color: #8a6300; }
     .sr-filter { display: block; margin: 8px 0 12px; }
+    .sr-group { border: 1px solid #ddd; border-radius: 8px; margin: 0 0 10px; }
+    .sr-group > summary { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 12px; cursor: pointer; background: #f6f7f9; border-radius: 8px; }
+    .sr-group > summary { list-style: none; }
+    .sr-group > summary::-webkit-details-marker { display: none; }
+    .sr-group > summary::before { content: '▸'; color: #777; }
+    .sr-group[open] > summary::before { content: '▾'; }
+    .sr-group[open] > summary { border-bottom: 1px solid #ddd; border-radius: 8px 8px 0 0; }
+    .sr-group-title { font-weight: 600; min-width: 260px; }
+    .sr-group-status { font-size: .9em; color: #555; }
+    .sr-group-count { margin-left: auto; font-size: .85em; color: #777; }
+    .sr-group .sr-table { table-layout: fixed; }
+    .sr-group .sr-table td { overflow-wrap: anywhere; }
 </style>
 
 <div class="sr">
@@ -78,12 +65,12 @@
         {
             <div class="sr-card">
                 <h4>@(internet ? "Internet" : "Intranet")</h4>
-                @foreach (var s in statuses)
+                @foreach (var s in Statuses)
                 {
                     var n = Model.Count(internet, s);
                     if (n > 0)
                     {
-                        <span class="sr-badge sr-@Css(s)">@Icon(s) @n &nbsp;@StatusText(s)</span>
+                        <span class="sr-badge sr-@Css(s)">@Icon(s) @n &nbsp;@Status(s)</span>
                     }
                 }
             </div>
@@ -94,51 +81,7 @@
         <input type="checkbox" id="sr-only-findings" /> Nur Abweichungen anzeigen
     </label>
 
-    <table class="sr-table">
-        <thead>
-            <tr>
-                <th>Schlüssel</th>
-                <th>Aktueller Wert</th>
-                <th>Standard</th>
-                <th>Kategorie</th>
-                <th>Risiko</th>
-                <th>Internet</th>
-                <th>Intranet</th>
-                <th>Doku</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var row in Model.Rows)
-            {
-                var rule = row.Rule;
-                var finding = row.Internet is SecurityStatus.Critical or SecurityStatus.Warning
-                              || row.Intranet is SecurityStatus.Critical or SecurityStatus.Warning;
-                <tr data-finding="@(finding ? "1" : "0")">
-                    <td><code>@rule.Key</code></td>
-                    <td>
-                        @if (rule.Secret)
-                        {
-                            @(row.IsSet ? "gesetzt" : "nicht gesetzt")
-                        }
-                        else if (row.IsSet)
-                        {
-                            @row.Value
-                        }
-                        else
-                        {
-                            <i>Standard</i>
-                        }
-                    </td>
-                    <td>@rule.DefaultValue</td>
-                    <td><span class="sr-pill">@CategoryText(rule.Category)</span></td>
-                    <td><span class="sr-pill sr-risk-@rule.Risk.ToString().ToLower()">@RiskText(rule.Risk)</span></td>
-                    <td><span class="sr-badge sr-@Css(row.Internet)">@Icon(row.Internet) @StatusText(row.Internet)</span></td>
-                    <td><span class="sr-badge sr-@Css(row.Intranet)">@Icon(row.Intranet) @StatusText(row.Intranet)</span></td>
-                    <td><a href="@($"{docsBase}#{rule.AnnexAnchor}")" target="_blank" rel="noopener">Anhang</a></td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <partial name="_Groups" model="Model.Groups" />
 
     @if (Model.SubscribersError)
     {
@@ -193,8 +136,8 @@
 <script>
     document.getElementById('sr-only-findings').addEventListener('change', function () {
         var only = this.checked;
-        document.querySelectorAll('.sr-table tbody tr').forEach(function (tr) {
-            tr.style.display = (only && tr.dataset.finding !== '1') ? 'none' : '';
+        document.querySelectorAll('.sr-group, .sr-group .sr-table tbody tr').forEach(function (el) {
+            el.style.display = (only && el.dataset.finding !== '1') ? 'none' : '';
         });
     });
 </script>

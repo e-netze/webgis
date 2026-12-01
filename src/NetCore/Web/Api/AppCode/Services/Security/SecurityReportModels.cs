@@ -13,6 +13,21 @@ public enum SecurityCategory
     FineTuning
 }
 
+/// <summary>Logical group of the report. The order of the members is the display order.</summary>
+public enum SecurityGroup
+{
+    Authentication,
+    SessionsCookies,
+    PasswordPolicy,
+    BruteForceProtection,
+    AdminEndpoints,
+    TlsCsrf,
+    ExternalContent,
+    DataQueries,
+    ReverseProxy,
+    Legacy
+}
+
 public enum SecurityRisk
 {
     High,
@@ -79,6 +94,7 @@ public class SecurityRule
     public SecurityRule(string key,
                         string defaultValue,
                         SecurityCategory category,
+                        SecurityGroup group,
                         SecurityRisk risk,
                         string annexAnchor,
                         Func<SecurityRuleContext, SecurityVerdict> internet,
@@ -89,6 +105,7 @@ public class SecurityRule
         Key = key;
         DefaultValue = defaultValue;
         Category = category;
+        Group = group;
         Risk = risk;
         AnnexAnchor = annexAnchor;
         Internet = internet;
@@ -101,6 +118,7 @@ public class SecurityRule
     public string Key { get; }
     public string DefaultValue { get; }
     public SecurityCategory Category { get; }
+    public SecurityGroup Group { get; }
     public SecurityRisk Risk { get; }
     public string AnnexAnchor { get; }
     public bool Secret { get; }
@@ -134,9 +152,16 @@ public class SecurityRule
     }
 }
 
+/// <summary>Evaluated rule (plain data, so it can also be transferred from other instances).</summary>
 public class SecurityReportRow
 {
-    public SecurityRule Rule { get; init; } = default!;
+    public string Key { get; init; } = "";
+    public string DefaultValue { get; init; } = "";
+    public SecurityCategory Category { get; init; }
+    public SecurityGroup Group { get; init; }
+    public SecurityRisk Risk { get; init; }
+    public string AnnexAnchor { get; init; } = "";
+    public bool Secret { get; init; }
 
     public bool IsSet { get; init; }
 
@@ -145,11 +170,55 @@ public class SecurityReportRow
 
     public SecurityStatus Internet { get; init; }
     public SecurityStatus Intranet { get; init; }
+
+    public bool IsFinding => Internet is SecurityStatus.Critical or SecurityStatus.Warning
+                             || Intranet is SecurityStatus.Critical or SecurityStatus.Warning;
+}
+
+public class SecurityReportGroup
+{
+    // Severity order used to aggregate the status of a group (the first one present wins).
+    private static readonly SecurityStatus[] Severity =
+    {
+        SecurityStatus.Critical, SecurityStatus.Warning, SecurityStatus.Hint, SecurityStatus.Ok, SecurityStatus.NotApplicable
+    };
+
+    public SecurityReportGroup(SecurityGroup group, SecurityRisk risk, IReadOnlyList<SecurityReportRow> rows)
+    {
+        Group = group;
+        Risk = risk;
+        Rows = rows;
+        Internet = Worst(rows.Select(r => r.Internet));
+        Intranet = Worst(rows.Select(r => r.Intranet));
+    }
+
+    public SecurityGroup Group { get; }
+
+    /// <summary>Static weight of the topic: the highest risk of its rules, unless overridden.</summary>
+    public SecurityRisk Risk { get; }
+
+    public IReadOnlyList<SecurityReportRow> Rows { get; }
+
+    /// <summary>Worst status of the group's rows (internet profile).</summary>
+    public SecurityStatus Internet { get; }
+
+    /// <summary>Worst status of the group's rows (intranet profile).</summary>
+    public SecurityStatus Intranet { get; }
+
+    public bool HasFindings => Rows.Any(r => r.IsFinding);
+
+    private static SecurityStatus Worst(IEnumerable<SecurityStatus> statuses)
+    {
+        var present = statuses.ToHashSet();
+        return Severity.FirstOrDefault(present.Contains, SecurityStatus.NotApplicable);
+    }
 }
 
 public class SecurityReport
 {
     public IReadOnlyList<SecurityReportRow> Rows { get; init; } = Array.Empty<SecurityReportRow>();
+
+    public IReadOnlyList<SecurityReportGroup> Groups { get; init; } = Array.Empty<SecurityReportGroup>();
 
     public bool LoginEnabled { get; init; }
 
