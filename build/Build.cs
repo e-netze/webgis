@@ -450,6 +450,10 @@ class Build : NukeBuild
                 .SetProcessWorkingDirectory(RootDirectory)
             );
             DotNetTasks.DotNetTest(s => s
+                .SetProjectFile(RootDirectory / "src" / "NetStandard" / "E.Standard.OracleWorkspace.Tests" / "E.Standard.OracleWorkspace.Tests.csproj")
+                .SetProcessWorkingDirectory(RootDirectory)
+            );
+            DotNetTasks.DotNetTest(s => s
                 .SetProjectFile(RootDirectory / "src" / "NetStandard" / "E.Standard.Parsing.Tests" / "E.Standard.Parsing.Tests.csproj")
                 .SetProcessWorkingDirectory(RootDirectory)
             );

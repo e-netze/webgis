@@ -108,7 +108,7 @@ public class RestRequestHmacHelperService
 
             if (!String.IsNullOrWhiteSpace(clientSecret))
             {
-                if (client.IsClientSecret(clientSecret))
+                if (!client.IsClientSecret(clientSecret))
                 {
                     throw new Exception("Unknown client or clientsecret");
                 }

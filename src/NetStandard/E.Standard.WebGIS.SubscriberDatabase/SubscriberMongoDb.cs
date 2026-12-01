@@ -228,7 +228,8 @@ public class SubscriberMongoDb : ISubscriberDb2, ISubscriberSecurityStore
         var collection = ClientCollection();
 
         var item = collection.FindOneAndUpdate<ClientDocument>(
-            filter: Builders<ClientDocument>.Filter.EqId(client.ClientId),
+            filter: Builders<ClientDocument>.Filter.EqId(client.ClientId)
+                    & Builders<ClientDocument>.Filter.Eq(i => i.Subscriber, client.Subscriber),
             update: Builders<ClientDocument>.Update
                         .Set(i => i.ClientName, client.ClientName)
                         .Set(i => i.ClientId, client.ClientId)
@@ -245,7 +246,7 @@ public class SubscriberMongoDb : ISubscriberDb2, ISubscriberSecurityStore
 
         var documentId = ClientDocument.ToId(client.ClientId);
 
-        var result = collection.DeleteOne<ClientDocument>(c => c.Id == documentId);
+        var result = collection.DeleteOne<ClientDocument>(c => c.Id == documentId && c.Subscriber == client.Subscriber);
         return result.DeletedCount == 1;
     }
 

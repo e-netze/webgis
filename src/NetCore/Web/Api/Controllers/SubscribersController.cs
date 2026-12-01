@@ -733,7 +733,9 @@ public partial class SubscribersController : ApiBaseController
 
             ISubscriberDb db = _subscriberDb.CreateInstance();
 
-            if (db.GetClientByClientId(client.ClientId) == null)
+            var existingClient = db.GetClientByClientId(client.ClientId);
+
+            if (existingClient == null)
             {
                 //if (db.GetClientByName(subscriber, client.ClientName) != null)
                 //    throw new Exception("ClientName already exists");
@@ -743,6 +745,13 @@ public partial class SubscribersController : ApiBaseController
             }
             else
             {
+                if (existingClient.Subscriber != subscriber.Id)
+                {
+                    _auditLogger.LogWarning("Client update rejected (not the owner): client {clientId} by {username} from {clientIp}", client.ClientId, subscriber.Name, HttpContext.Connection.RemoteIpAddress?.ToString());
+                    throw new Exception("Not allowed");
+                }
+
+                client.Created = existingClient.Created;
                 db.UpdateApiClient(client.ToClient());
             }
 
