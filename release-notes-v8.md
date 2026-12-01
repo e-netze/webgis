@@ -1,4 +1,4 @@
-﻿# Release Notes - WebGIS V8
+# Release Notes - WebGIS V8
 
 Compact, admin-oriented summary of the changes in WebGIS V8: upgrade notes, new features and
 configuration options, and fixed issues. For the full technical details see
@@ -35,6 +35,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 - Maps saved after the update contain new signatures for filters and dynamic content that older API versions sharing the same storage do not accept; existing maps keep working.
 - **Breaking change:** Secure endpoints (`diagnostic`, `cache/list`, `cache/collect`) deny access (`401`) while no `security:secure-endpoint-url-password` or `secure-endpoint-basicauth-username`/`-password` is configured in `api.config`/`portal.config`; set these keys to keep using them. `cache/clear` stays open when nothing is configured.
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-endpoints)
+- The key `ImpersonateUser` in `api.config` and `portal.config` is no longer used; remove it, because it contains a plain text password.
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-legacy)
 
 ### New
 
@@ -56,6 +58,10 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
   [Docs](https://docs.webgiscloud.com/en/webgis/config/portal/index.html#portal-config-security)
 - Portal login cookie is set with `HttpOnly` and `SameSite=Lax`; the `Secure` flag follows HTTPS requests (`auto`) and can be forced via the new `portal.config` key `security:cookie-secure` (`auto`|`always`|`never`). Behind a TLS-terminating proxy, forward the `X-Forwarded-*` headers.
   [Docs](https://docs.webgiscloud.com/en/webgis/config/portal/index.html#portal-config-security)
+- The security report groups the keys by topic with a risk per group, also rates the `portal.config` of the own Portal and can include further API/Portal instances (e.g. staging, production) via the new `api.config` key `security:report-instances`; all instances need the same crypto keys and configured secure-endpoint credentials. Only enter trusted https URLs, because the API sends them an admin token.
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-report)
+- New key `security:instance-profile` (`internet` or `intranet`) in `api.config` and `portal.config`: the security report shows only the evaluation for this profile.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security)
 
 ### Fixed
 

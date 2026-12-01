@@ -1,4 +1,4 @@
-﻿# Change Log - WebGIS V8
+# Change Log - WebGIS V8
 
 All notable changes to WebGIS V8 are documented in this file.
 A compact, admin-oriented summary is available in [release-notes-v8.md](release-notes-v8.md).
@@ -152,6 +152,33 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - `StaticEncrypt_Aes`/`StaticDecrypt_Aes` stay unchanged (deterministic by design); config values (`enc:`) and key files
     (`PseudoEncryptString`) still use AES-CBC (local access required to modify).
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-sessions)
+- Removed the dead `ImpersonateUser` impersonation from API, Portal and caching (incl. `IBridge.Impersonator()`); the
+  `api.config`/`portal.config` key `ImpersonateUser` is ignored. The security report shows a leftover value (plain text password)
+  as a deviation in the new group *Altlasten*.
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-legacy)
+- Security report: entries are grouped by topic (`SecurityGroup`), each group shows the highest risk of its rules and the worst
+  status; groups with findings are expanded.
+  [Architecture](docs/architecture/security-report.md)
+- Security report shows the webgis-Portal (`portal.config`) rules: new encrypted endpoint `securityreport/data` in the Portal.
+  - Report model and evaluation moved to `E.Standard.WebApp/Security` (shared by API and Portal), Portal rules in
+    `PortalSecurityReportRules` (incl. `security_allow_iframe_embedding`, `header-authentication:use`).
+  - The API calls the endpoint (`portal-internal-url`/`portal-url`) with a 1-minute bearer token; the response is encrypted
+    (`CryptoPurposes.SecurityReport`), so API and Portal need the same crypto keys. The endpoint is fail-closed (url password,
+    Basic, bearer token; no localhost access).
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-report)
+  [Architecture](docs/architecture/security-report.md)
+- New key `security:instance-profile` (`internet`|`intranet`) in `api.config` and `portal.config`: the security report and the
+  startup log only show the evaluation of this profile; without the key both columns are shown. The profile is part of the
+  `securityreport/data` DTO.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security)
+  [Architecture](docs/architecture/security-report.md)
+- New `api.config` key `security:report-instances` (comma separated `[Name|]url`): the security report also shows further API
+  or Portal instances (e.g. staging, production) via their `securityreport/data` endpoint (new in the API as well; API rules only).
+  - `RemoteSecurityReportClient` fetches all instances in parallel with a 10 s
+    timeout; errors (keys, version, unreachable) are shown per instance. Instances need the same crypto keys.
+  - The API sends a valid admin token to every configured URL: only trusted https instances.
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-report)
+  [Architecture](docs/architecture/security-report.md)
 
 ### Fixed
 
