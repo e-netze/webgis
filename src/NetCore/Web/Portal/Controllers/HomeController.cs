@@ -275,87 +275,6 @@ public class HomeController : PortalBaseController
         return RawResponse(result.data, result.contentType);
     }
 
-    [HttpPost]
-    public IActionResult ChangeStyles(string id, string styles)
-    {
-        var styleTypes = JSerializer.Deserialize<Styles[]>(styles);
-
-        StringBuilder sb = new StringBuilder();
-        foreach (var styleType in styleTypes)
-        {
-            sb.Append(styleType.Style + "{");
-            sb.Append(styleType.PropertyName + ":");
-            sb.Append(styleType.PropertyValue + ";");
-            sb.Append("}\n");
-        }
-
-        FileInfo fi = new FileInfo($"{_urlHelper.AppRootPath()}/content/portals/{id}/portal.css");
-        if (!fi.Directory.Exists)
-        {
-            fi.Directory.Create();
-        }
-
-        System.IO.File.WriteAllText(fi.FullName, sb.ToString());
-
-        #region Map Styles
-
-        sb.Clear();
-
-        foreach (string key in _mapStyles.Keys)
-        {
-            foreach (var portalStyleType in styleTypes.Where(m => m.Style.ToLower() == key.ToLower()))
-            {
-                foreach (string mapStyle in _mapStyles[key].Split(';'))
-                {
-                    sb.Append(mapStyle + "{");
-                    sb.Append(portalStyleType.PropertyName + ":");
-                    sb.Append(portalStyleType.PropertyValue + ";");
-                    sb.Append("}\n");
-                }
-            }
-        }
-
-        fi = new FileInfo($"{_urlHelper.AppRootPath()}/content/portals/{id}/map-default.css");
-        if (!fi.Directory.Exists)
-        {
-            fi.Directory.Create();
-        }
-
-        System.IO.File.WriteAllText(fi.FullName, sb.ToString());
-
-        #endregion
-
-        #region Map Builder Styles
-
-        sb.Clear();
-
-        foreach (string key in _mapBuilderStyles.Keys)
-        {
-            foreach (var portalStyleType in styleTypes.Where(m => m.Style.ToLower() == key.ToLower()))
-            {
-                foreach (string mapBuilderStyle in _mapBuilderStyles[key].Split(';'))
-                {
-                    sb.Append(mapBuilderStyle + "{");
-                    sb.Append(portalStyleType.PropertyName + ":");
-                    sb.Append(portalStyleType.PropertyValue + ";");
-                    sb.Append("}\n");
-                }
-            }
-        }
-
-        fi = new FileInfo($"{_urlHelper.AppRootPath()}/content/portals/{id}/mapbuilder.css");
-        if (!fi.Directory.Exists)
-        {
-            fi.Directory.Create();
-        }
-
-        System.IO.File.WriteAllText(fi.FullName, sb.ToString());
-
-        #endregion
-
-        return JsonViewSuccess(true);
-    }
-
     async public Task<IActionResult> SecurityPrefixes(string id)
     {
         var portalUser = CurrentPortalUser();
@@ -436,41 +355,6 @@ public class HomeController : PortalBaseController
     {
         return null; // Not Implemented
     }
-
-    #endregion
-
-    #region Helper
-
-    private class Styles
-    {
-        [JsonProperty(PropertyName = "style")]
-        [System.Text.Json.Serialization.JsonPropertyName("style")]
-        public string Style { get; set; }
-
-        [JsonProperty(PropertyName = "property")]
-        [System.Text.Json.Serialization.JsonPropertyName("property")]
-        public string PropertyName { get; set; }
-
-        [JsonProperty(PropertyName = "value")]
-        [System.Text.Json.Serialization.JsonPropertyName("value")]
-        public string PropertyValue { get; set; }
-    }
-
-    private readonly Dictionary<string, string> _mapStyles = new Dictionary<string, string>()
-        {
-        {".webgis-page-category-item-selected .webgis-page-category-item-title", ".webgis-presentation_toc-title;.webgis-mapcoll-category-item-selected .webgis-mapcoll-category-item-title;.webgis-button;.webgis-topbar-button;.webgis-detail-search-combo-holder;.webgis-addservices_toc-title;.webgis-services_toc-title;.webgis-search-result-header;.webgis-presentation_toc-legend-title:hover,.webgis-presentation_toc-item-group div:hover,.webgis-presentation_toc-item:hover" },
-        {".webgis-page-category-item .webgis-page-category-item-title:hover",".webgis-expanded .webgis-presentation_toc-title-text;.webgis-mapcoll-category-item .webgis-mapcoll-category-item-title:hover;.webgis-expanded .webgis-addservices_toc-title-text;.webgis-expanded .webgis-services_toc-title-text;.webgis-button:hover"},
-        {".webgis-page-header2",".webgis-mapcoll-map-item;.webgis-tabs-tab-header;.webgis-modal-title" },
-        { ".webgis-page-map-item",".webgis-mapcoll-map-item" },
-        { ".webgis-page-map-item-image",".webgis-mapcoll-map-item-image" }
-        };
-
-    private readonly Dictionary<string, string> _mapBuilderStyles = new Dictionary<string, string>()
-        {
-        {".webgis-page-category-item-selected .webgis-page-category-item-title", ".webgis-presentation_toc-title;.webgis-toolbox-tool-item-selected;webgis-button" },
-        {".webgis-page-category-item .webgis-page-category-item-title:hover",".webgis-expanded .webgis-presentation_toc-title-text;.webgis-toolbox-tool-item-selected:hover;.webgis-botton:hover"},
-        {".webgis-page-header2",".webgis-page-header2" },
-        };
 
     #endregion
 }

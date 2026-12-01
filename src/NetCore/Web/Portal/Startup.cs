@@ -538,12 +538,6 @@ public class Startup
         );
 
         app.MapControllerRoute(
-            "page-changestyles",
-            "{id}/ChangeStyles",
-            new { controller = "Home", action = "ChangeStyles" }
-        );
-
-        app.MapControllerRoute(
             "page-serviceworker",
             "{id}/ServiceWorker",
             new { controller = "Home", action = "ServiceWorker" }

@@ -377,7 +377,7 @@ public class IOController : ApplicationSecurityController
     private const long MaxImportEntryBytes = 50L * 1024 * 1024;
     private const long MaxImportTotalBytes = 500L * 1024 * 1024;
 
-    private static void ValidateImportArchive(string rootPath, ZipArchive archive)
+    private void ValidateImportArchive(string rootPath, ZipArchive archive)
     {
         if (archive.Entries.Count > MaxImportEntries)
         {
