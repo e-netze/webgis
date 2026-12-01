@@ -283,6 +283,9 @@ public class IOController : ApplicationSecurityController
             var fileStream = new MemoryStream(importDefinition.FileBytes);
             using (ZipArchive archive = new ZipArchive(fileStream))
             {
+                // Validate all entries before anything is written (Zip Slip, zip bombs)
+                ValidateImportArchive(cmsItem.Path, archive);
+
                 foreach (var entry in archive.Entries)
                 {
                     var cmspath = CmsPath(cmsItem.Path, entry);
@@ -318,6 +321,10 @@ public class IOController : ApplicationSecurityController
                             using (var reader = new BinaryReader(entryStream))
                             {
                                 var bytes = reader.ReadBytes((int)entry.Length);
+                                if (entryStream.ReadByte() != -1)
+                                {
+                                    throw new Exception($"Import aborted: entry '{entry.FullName}' is larger than its declared size");
+                                }
                                 var documentInfo = DocumentFactory.DocumentInfo(cmspath);
                                 if (documentInfo is IXmlConverter xmlConverter)
                                 {
@@ -363,6 +370,64 @@ public class IOController : ApplicationSecurityController
             process.WriteLines("EXCEPTION:");
             process.WriteLines(ex.FullMessage());
             process.WriteLine("---------------------------------------------------------------------------");
+        }
+    }
+
+    private const int MaxImportEntries = 50_000;
+    private const long MaxImportEntryBytes = 50L * 1024 * 1024;
+    private const long MaxImportTotalBytes = 500L * 1024 * 1024;
+
+    private static void ValidateImportArchive(string rootPath, ZipArchive archive)
+    {
+        if (archive.Entries.Count > MaxImportEntries)
+        {
+            throw new Exception($"Import aborted: too many entries (max. {MaxImportEntries})");
+        }
+
+        long totalBytes = 0;
+        string fullRoot = null;
+        try
+        {
+            if (Path.IsPathRooted(rootPath))
+            {
+                fullRoot = Path.GetFullPath(rootPath).TrimEnd('/', '\\');
+            }
+        }
+        catch { }
+
+        foreach (var entry in archive.Entries)
+        {
+            var name = entry.FullName ?? "";
+            var normalized = name.Replace('\\', '/');
+
+            if (normalized.StartsWith("/")
+                || name.IndexOf('\0') >= 0
+                || name.Contains(':')
+                || normalized.Split('/').Any(s => s == ".."))
+            {
+                throw new Exception($"Import aborted: invalid entry path '{name}'");
+            }
+
+            if (fullRoot != null)
+            {
+                var target = Path.GetFullPath(CmsPath(rootPath, entry));
+                var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+                if (!target.StartsWith(fullRoot + Path.DirectorySeparatorChar, comparison))
+                {
+                    throw new Exception($"Import aborted: entry '{name}' is outside of the cms root");
+                }
+            }
+
+            if (entry.Length > MaxImportEntryBytes)
+            {
+                throw new Exception($"Import aborted: entry '{name}' is too large (max. {MaxImportEntryBytes / 1024 / 1024} MB)");
+            }
+
+            totalBytes += entry.Length;
+            if (totalBytes > MaxImportTotalBytes)
+            {
+                throw new Exception($"Import aborted: archive is too large (max. {MaxImportTotalBytes / 1024 / 1024} MB uncompressed)");
+            }
         }
     }
 

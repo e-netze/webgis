@@ -61,7 +61,7 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-visfilter)
 - Security: Fixed reflected cross-site scripting in the Portal map viewer, MapBuilder and AppBuilder via manipulated URL parameters (`category`, `map`, ...); no configuration change required.
 - Security: Fixed SQL injection in the Oracle edit workspace; date/time conversion values such as `to_date('...','...')` are now bound as parameters, nested expressions or subselects are stored as plain text. No configuration change required.
-
+- Security: Fixed Zip Slip in the CMS import; zip files with entries outside the CMS root (`..`, absolute paths) are rejected, and imports are limited to 50,000 entries, 50 MB per entry and 500 MB in total. Exports created by the CMS are not affected.
 ## 8.26.4501
 
 ### Upgrade notes

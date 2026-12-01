@@ -184,6 +184,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - Any other value (nested expressions, subselects, concatenation) is bound as a plain string value.
   - INSERT and UPDATE use the same logic (UPDATE previously bound such values as plain text).
   - No configuration change; legitimate values like `to_date('01.01.2020','DD.MM.YYYY')` keep working.
+- Security (CMS import): Fixed Zip Slip in the CMS import (`Cms.Controllers.IOController.ImportCms`). Entry paths of the
+  uploaded zip were appended to the CMS root without validation, so `..` entries could write files outside the CMS
+  repository (e.g. Razor views, configs).
+  - New `ValidateImportArchive` checks all entries before anything is written; the whole import is rejected if an entry
+    contains `..` segments, an absolute path, `:` or NUL, or resolves outside the CMS root (file system CMS).
+  - Limits against zip bombs: max. 50,000 entries, 50 MB per entry, 500 MB uncompressed in total; entries larger than
+    their declared size are rejected. The limits are constants (no configuration).
+  - No configuration change; exports created by the CMS keep importing without changes.
 
 ## 8.26.4501
 
