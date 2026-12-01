@@ -132,7 +132,7 @@ public class ApplicationSecurityController : Controller
 
     public void SetAuthCookie(string userName, bool persistentCookie)
     {
-        Response.Cookies.Append(AuthCookieName, _crypto.EncryptCookieValue(userName), new Microsoft.AspNetCore.Http.CookieOptions()
+        Response.Cookies.Append(AuthCookieName, _crypto.EncryptAuthenticated(userName ?? String.Empty, E.Standard.Security.Cryptography.CryptoPurposes.CmsAuthCookie), new Microsoft.AspNetCore.Http.CookieOptions()
         {
             //Expires=DateTimeOffset.
         });
@@ -146,7 +146,9 @@ public class ApplicationSecurityController : Controller
 
     public string GetCookieUsername()
     {
-        return _crypto.DecryptCookieValue(Request.Cookies[AuthCookieName]) ?? String.Empty;
+        return _crypto.TryDecryptAuthenticated(Request.Cookies[AuthCookieName], E.Standard.Security.Cryptography.CryptoPurposes.CmsAuthCookie, out var userName)
+            ? userName
+            : String.Empty;
     }
 
     public string GetCurrentUsername()

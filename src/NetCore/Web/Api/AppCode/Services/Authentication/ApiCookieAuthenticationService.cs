@@ -5,6 +5,7 @@ using System;
 using Api.Core.AppCode.Services.Authentication.Mfa;
 
 using E.Standard.Api.App.Configuration;
+using E.Standard.Security.Cryptography;
 using E.Standard.Security.Cryptography.Abstractions;
 
 using Microsoft.AspNetCore.Http;
@@ -57,7 +58,12 @@ public class ApiCookieAuthenticationService
                 return null;
             }
 
-            string cookieValue = _crypto.DecryptCookieValue(cookie) ?? String.Empty;
+            if (!_crypto.TryDecryptAuthenticated(cookie, CryptoPurposes.ApiAuthCookie, out string? cookieValue))
+            {
+                // invalid, tampered or legacy (unauthenticated) cookie
+                SignOut(context);
+                return null;
+            }
 
             // format: v3|created|lastActivity|subscriberId|securityStamp|value  (unix seconds)
             var parts = cookieValue.Split('|', 6);
@@ -126,7 +132,7 @@ public class ApiCookieAuthenticationService
 
     private void AppendAuthCookie(HttpContext context, string payload)
     {
-        context.Response.Cookies.Append(AuthCookieName, _crypto.EncryptCookieValue(payload), CreateCookieOptions(context));
+        context.Response.Cookies.Append(AuthCookieName, _crypto.EncryptAuthenticated(payload, CryptoPurposes.ApiAuthCookie), CreateCookieOptions(context));
     }
 
     private static string Payload(long created, long lastActivity, string? subscriberId, string stamp, string value)
