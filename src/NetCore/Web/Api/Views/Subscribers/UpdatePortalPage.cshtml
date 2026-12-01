@@ -37,10 +37,19 @@
             <br />
             @Html.TextAreaFor(m => m.Description, new { rows = 10 })
             <br />
-            <span>Banner-Image:</span>
+            <span>Heading (optional, default: "Karten"):</span>
             <br />
-            <input type="file" name="banner-image" />
+            @Html.TextBoxFor(m => m.Heading)
             <br />
+            <span>Banner-Image (jpg, jfif, png, gif, webp; usable via portal.css):</span>
+            <br />
+            <input type="file" name="banner-image" accept=".jpg,.jpeg,.jfif,.pjpeg,.pjp,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp" />
+            <br />
+            @if (!String.IsNullOrEmpty(Model.BannerId))
+            {
+                <label>@Html.CheckBoxFor(m => m.RemoveBanner) Remove current banner</label>
+                <br />
+            }
             <br />
         </div>
         <div class="webgis-wizard-step" data-wizard-step-title="Securiry">

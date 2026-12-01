@@ -495,6 +495,12 @@ public class Startup
         );
 
         app.MapControllerRoute(
+            "page-banner",
+            "{id}/Banner",
+            new { controller = "Home", action = "Banner" }
+        );
+
+        app.MapControllerRoute(
             "page-sortitems",
             "{id}/sortItems",
             new { controller = "Home", action = "SortItems" }
