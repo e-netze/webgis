@@ -141,6 +141,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
     signature are re-signed when a map is loaded. Maps saved with this version fail these checks on older API
     versions sharing the same storage.
   [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-dynamic-content)
+- Secure endpoints (`diagnostic`, `cache/list`, `cache/collect` of API and Portal) fail closed: if no `security:secure-endpoint-url-password` / `secure-endpoint-basicauth-*` is configured, access is denied (`401`) instead of accepting an empty password (no `pwd` parameter or Basic `Og==`). Credentials are compared in constant time, an invalid Basic header returns `401` instead of an error, and the Localhost check (`Setup`, security report) also rejects requests carrying `X-Forwarded-*`, `X-Real-IP` or `Forwarded` headers.
+  **!! Breaking Change !!** Installations without configured secure-endpoint credentials can no longer use these endpoints until the keys are set. `cache/clear` stays open when nothing is configured.
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-endpoints)
 
 ### Fixed
 
@@ -192,6 +195,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - Limits against zip bombs: max. 50,000 entries, 50 MB per entry, 500 MB uncompressed in total; entries larger than
     their declared size are rejected. The limits are constants (no configuration).
   - No configuration change; exports created by the CMS keep importing without changes.
+- Security (CMS): The CMS ran without any authentication if `_config/application-security.config` was missing
+  (`UseApplicationSecurity = false`, fail-open).
+  - New `Cms.AppCode.Middleware.LocalOnlyWithoutSecurityMiddleware` (first in the pipeline): without the security config
+    only direct loopback requests are served; others get `403`. Requests carrying `X-Forwarded-For`, `X-Forwarded-Host`,
+    `Forwarded` or `X-Real-IP` are not considered local. A warning is logged at startup.
+  - **!! Breaking Change !!** CMS installations (Docker, behind a reverse proxy) without `application-security.config` are
+    no longer reachable remotely until the file is created (or `Username`/`Password` environment variables are set for the
+    initial setup). There is no opt-out.
 
 ## 8.26.4501
 

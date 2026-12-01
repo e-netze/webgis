@@ -12,6 +12,11 @@ namespace E.Standard.WebApp.Middleware;
 
 internal class EndpointAuthorizationMiddleware
 {
+    private static readonly string[] ProxyHeaders =
+    [
+        "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Real-IP", "Forwarded"
+    ];
+
     private readonly RequestDelegate _next;
 
     public EndpointAuthorizationMiddleware(RequestDelegate next)
@@ -67,11 +72,13 @@ internal class EndpointAuthorizationMiddleware
 
         var connection = httpContext.Connection;
 
-        // Ensure that the X-Forwarded-For header is not set
-        // (this would indicate a proxy/ external client)
-        if (httpContext.Request.Headers.ContainsKey("X-Forwarded-For"))
+        // Proxy headers indicate a proxy/external client
+        foreach (var proxyHeader in ProxyHeaders)
         {
-            return false;
+            if (httpContext.Request.Headers.ContainsKey(proxyHeader))
+            {
+                return false;
+            }
         }
 
         var isLocalhost = connection.RemoteIpAddress is not null
@@ -106,7 +113,8 @@ internal class EndpointAuthorizationMiddleware
         try
         {
             var user = tokenService.ValidateToken(token);
-            return securityOptions.EndpointAuthorizationBearerUsername.Equals(user?.Identity?.Name);
+            return securityOptions.HasBearerAuthentication
+                && FixedTimeEquals(securityOptions.EndpointAuthorizationBearerUsername, user?.Identity?.Name);
         }
         catch
         {
@@ -136,10 +144,10 @@ internal class EndpointAuthorizationMiddleware
             return null;
         }
 
-        if (!securityOptions.HasBasicAuthentication
-            && endpointAuth.AllowIfNotConfigured)
+        if (!securityOptions.HasBasicAuthentication)
         {
-            return null;
+            // fail closed: unconfigured credentials never authorize
+            return endpointAuth.AllowIfNotConfigured ? null : false;
         }
 
         var authHeader = httpContext.Request.Headers["Authorization"].ToString();
@@ -149,8 +157,16 @@ internal class EndpointAuthorizationMiddleware
             return false;
         }
 
-        var authCode = System.Text.Encoding.ASCII.GetString(
-            Convert.FromBase64String(authHeader.Substring("Basic ".Length)));
+        string authCode;
+        try
+        {
+            authCode = System.Text.Encoding.UTF8.GetString(
+                Convert.FromBase64String(authHeader.Substring("Basic ".Length).Trim()));
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
 
         var pos = authCode.IndexOf(":");
         if (pos < 0)
@@ -161,8 +177,10 @@ internal class EndpointAuthorizationMiddleware
         var username = authCode.Substring(0, pos);
         var password = authCode.Substring(pos + 1);
 
-        return securityOptions.EndpointAuthorizationBasicUsername.Equals(username)
-            && securityOptions.EndpointAuthorizationBasicPassword.Equals(password);
+        var usernameOk = FixedTimeEquals(securityOptions.EndpointAuthorizationBasicUsername, username);
+        var passwordOk = FixedTimeEquals(securityOptions.EndpointAuthorizationBasicPassword, password);
+
+        return usernameOk && passwordOk;
     }
 
     private bool? PerformUrlParameterAuthorization(
@@ -175,15 +193,27 @@ internal class EndpointAuthorizationMiddleware
             return null;
         }
 
-        if (!securityOptions.HasUrlPasswordAuthentication 
-            && endpointAuth.AllowIfNotConfigured)
+        if (!securityOptions.HasUrlPasswordAuthentication)
         {
-            return null;
+            // fail closed: unconfigured credentials never authorize
+            return endpointAuth.AllowIfNotConfigured ? null : false;
         }
 
         var urlPassword = httpContext.Request.Query["pwd"].ToString()
                             .OrTake(httpContext.Request.Query["password"].ToString());
 
-        return securityOptions.EndpointAuthorizationUrlPassword.Equals(urlPassword);
+        return FixedTimeEquals(securityOptions.EndpointAuthorizationUrlPassword, urlPassword);
+    }
+
+    private static bool FixedTimeEquals(string? expected, string? actual)
+    {
+        if (String.IsNullOrEmpty(expected) || actual is null)
+        {
+            return false;
+        }
+
+        return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.UTF8.GetBytes(expected),
+            System.Text.Encoding.UTF8.GetBytes(actual));
     }
 }

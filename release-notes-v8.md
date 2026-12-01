@@ -29,7 +29,10 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
   [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security-custom-services)
 - **Breaking change:** `[url-parameter:...]` values in presentation filters (visfilter) are validated: unquoted values may only contain letters, digits and `_ . , : -`, and filter clauses must not contain `;`, `--` or comments. Set `security:visfilter-value-validation` = `legacy` in `api.config` as a temporary workaround.
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-visfilter)
+- **Breaking change:** The CMS is only reachable directly from localhost (`403` otherwise, also behind a reverse proxy or in Docker) while `_config/application-security.config` does not exist; create this file (or set the setup's username/password environment variables) to enable remote access.
 - Maps saved after the update contain new signatures for filters and dynamic content that older API versions sharing the same storage do not accept; existing maps keep working.
+- **Breaking change:** Secure endpoints (`diagnostic`, `cache/list`, `cache/collect`) deny access (`401`) while no `security:secure-endpoint-url-password` or `secure-endpoint-basicauth-username`/`-password` is configured in `api.config`/`portal.config`; set these keys to keep using them. `cache/clear` stays open when nothing is configured.
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-endpoints)
 
 ### New
 
@@ -62,6 +65,7 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 - Security: Fixed reflected cross-site scripting in the Portal map viewer, MapBuilder and AppBuilder via manipulated URL parameters (`category`, `map`, ...); no configuration change required.
 - Security: Fixed SQL injection in the Oracle edit workspace; date/time conversion values such as `to_date('...','...')` are now bound as parameters, nested expressions or subselects are stored as plain text. No configuration change required.
 - Security: Fixed Zip Slip in the CMS import; zip files with entries outside the CMS root (`..`, absolute paths) are rejected, and imports are limited to 50,000 entries, 50 MB per entry and 500 MB in total. Exports created by the CMS are not affected.
+- Security: The CMS no longer runs without authentication when `_config/application-security.config` is missing; it is then only accessible from localhost.
 ## 8.26.4501
 
 ### Upgrade notes
