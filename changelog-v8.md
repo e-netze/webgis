@@ -144,6 +144,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Secure endpoints (`diagnostic`, `cache/list`, `cache/collect` of API and Portal) fail closed: if no `security:secure-endpoint-url-password` / `secure-endpoint-basicauth-*` is configured, access is denied (`401`) instead of accepting an empty password (no `pwd` parameter or Basic `Og==`). Credentials are compared in constant time, an invalid Basic header returns `401` instead of an error, and the Localhost check (`Setup`, security report) also rejects requests carrying `X-Forwarded-*`, `X-Real-IP` or `Forwarded` headers.
   **!! Breaking Change !!** Installations without configured secure-endpoint credentials can no longer use these endpoints until the keys are set. `cache/clear` stays open when nothing is configured.
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-endpoints)
+- API auth cookie (`ApiCookieAuthenticationService`) and CMS auth cookie (`ApplicationSecurityController`) are protected with
+  purpose-bound AES-GCM (`EncryptAuthenticated`/`TryDecryptAuthenticated`, new `CryptoPurposes.ApiAuthCookie`/`CmsAuthCookie`)
+  instead of unauthenticated AES-CBC (`EncryptCookieValue`; tampering/padding oracle). **!! Breaking Change !!**
+  - Legacy cookies are rejected without fallback and without opt-out, so users (API subscribers, CMS users) have to log in once again;
+    old API/CMS instances cannot read the new cookies (update all instances together).
+  - `StaticEncrypt_Aes`/`StaticDecrypt_Aes` stay unchanged (deterministic by design); config values (`enc:`) and key files
+    (`PseudoEncryptString`) still use AES-CBC (local access required to modify).
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-sessions)
 
 ### Fixed
 

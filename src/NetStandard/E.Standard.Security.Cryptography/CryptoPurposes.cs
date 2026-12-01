@@ -97,4 +97,14 @@ public static class CryptoPurposes
     /// Legacy signatures (hash of the default key encryption) are still accepted.
     /// </summary>
     public const string DynamicContentSignature = "dynamic-content-signature";
+
+    /// <summary>
+    /// Encrypted payload of the API subscriber auth cookie. Legacy (CBC) cookies are not accepted anymore, users have to sign in again.
+    /// </summary>
+    public const string ApiAuthCookie = "api-auth-cookie";
+
+    /// <summary>
+    /// Encrypted user name of the CMS auth cookie. Legacy (CBC) cookies are not accepted anymore, users have to sign in again.
+    /// </summary>
+    public const string CmsAuthCookie = "cms-auth-cookie";
 }
