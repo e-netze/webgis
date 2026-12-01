@@ -69,12 +69,12 @@ public class KeyValueCacheService : IKeyValueCache
             string cacheProvider = _config[CacheProviderConfigValue];
             string cacheConnectionString = _config[CacheConnectionStringConfigValue];
 
-            _keyValueCache = Build(cacheProvider, cacheConnectionString, false, _config[_options.ImpersonateUserConfigValue]) ?? new DummyCache();
+            _keyValueCache = Build(cacheProvider, cacheConnectionString, false) ?? new DummyCache();
 
             string cacheAsideProvider = _config[CacheAsideProviderConfigValue];
             string cacheAsideConnectionString = _config[CacheAsideConnectionStringConfigValue];
 
-            _asideKeyValueCache = Build(cacheAsideProvider, cacheAsideConnectionString, true, _config[_options.ImpersonateUserConfigValue]);
+            _asideKeyValueCache = Build(cacheAsideProvider, cacheAsideConnectionString, true);
         }
         return true;
     }
@@ -198,7 +198,7 @@ public class KeyValueCacheService : IKeyValueCache
 
     #region Helper
 
-    private IKeyValueCache Build(string cacheProvider, string connectionString, bool isAsideCache, string impersonateUser = "")
+    private IKeyValueCache Build(string cacheProvider, string connectionString, bool isAsideCache)
     {
         IKeyValueCache keyValueCache = null;
 
@@ -215,7 +215,7 @@ public class KeyValueCacheService : IKeyValueCache
                     keyValueCache.Init(connectionString);
                     break;
                 case CacheProviderTypes.Fs:
-                    keyValueCache = new FileSystem.FileSystemCache(impersonateUser);
+                    keyValueCache = new FileSystem.FileSystemCache();
                     keyValueCache.Init(connectionString);
                     break;
                 case CacheProviderTypes.Mongo:

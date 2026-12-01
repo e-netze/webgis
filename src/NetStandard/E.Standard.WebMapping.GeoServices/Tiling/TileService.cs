@@ -685,7 +685,6 @@ public abstract class TileService : IMapService, IPrintableMapService, IMapServi
                     }
                     else
                     {
-                        //using (IDisposable iContext = _map.MapSession.MapApplication.Impersonator?.ImpersonateContext(true))
                         {
                             for (int row = row_s; row <= row_e; row++)
                             {

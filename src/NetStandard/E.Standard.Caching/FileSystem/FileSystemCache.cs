@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.IO;
 
-using E.Standard.ActiveDirectory;
 using E.Standard.Caching.Abstraction;
 using E.Standard.Json;
 
@@ -13,19 +12,8 @@ namespace E.Standard.Caching.FileSystem;
 public class FileSystemCache : IKeyValueCache
 {
     private string _rootPath = String.Empty;
-    private readonly Impersonator _impersonateor;
 
     private static readonly object _locker = new object();
-
-    public FileSystemCache()
-    {
-        _impersonateor = new Impersonator(String.Empty);
-    }
-
-    public FileSystemCache(string impersonateString)
-    {
-        _impersonateor = new Impersonator(impersonateString);
-    }
 
     #region IKeyValueCache
 
@@ -33,17 +21,14 @@ public class FileSystemCache : IKeyValueCache
     {
         _rootPath = initalParameter;
 
-        using (var impersonateContext = _impersonateor.ImpersonateContext(true))
+        DirectoryInfo di = new DirectoryInfo(_rootPath);
+
+        if (!di.Exists)
         {
-            DirectoryInfo di = new DirectoryInfo(_rootPath);
-
-            if (!di.Exists)
-            {
-                di.Create();
-            }
-
-            DeleteExpiredItems();
+            di.Create();
         }
+
+        DeleteExpiredItems();
 
         return true;
     }
@@ -52,27 +37,24 @@ public class FileSystemCache : IKeyValueCache
     {
         try
         {
-            using (var impersonateContext = _impersonateor.ImpersonateContext(true))
+            FileInfo fi = new FileInfo(
+                Path.Combine(_rootPath, Key2Filename(key)));
+
+            if (!fi.Exists)
             {
-                FileInfo fi = new FileInfo(
-                    Path.Combine(_rootPath, Key2Filename(key)));
-
-                if (!fi.Exists)
-                {
-                    throw new Exception("Not exists");
-                }
-
-                string jsonString = File.ReadAllText(fi.FullName);
-                var item = JSerializer.Deserialize<JsonItemClass>(jsonString);
-
-                if (item.IsExpired)
-                {
-                    Remove(key);
-                    throw new Exception("Item expired");
-                }
-
-                return item.Value;
+                throw new Exception("Not exists");
             }
+
+            string jsonString = File.ReadAllText(fi.FullName);
+            var item = JSerializer.Deserialize<JsonItemClass>(jsonString);
+
+            if (item.IsExpired)
+            {
+                Remove(key);
+                throw new Exception("Item expired");
+            }
+
+            return item.Value;
         }
         catch
         {
@@ -86,15 +68,12 @@ public class FileSystemCache : IKeyValueCache
         {
             lock (_locker)
             {
-                using (var impersonateContext = _impersonateor.ImpersonateContext(true))
-                {
-                    FileInfo fi = new FileInfo(
-                        Path.Combine(_rootPath, Key2Filename(key)));
+                FileInfo fi = new FileInfo(
+                    Path.Combine(_rootPath, Key2Filename(key)));
 
-                    if (fi.Exists)
-                    {
-                        fi.Delete();
-                    }
+                if (fi.Exists)
+                {
+                    fi.Delete();
                 }
             }
         }
@@ -109,18 +88,15 @@ public class FileSystemCache : IKeyValueCache
 
         lock (_locker)
         {
-            using (var impersonateContext = _impersonateor.ImpersonateContext(true))
+            FileInfo fi = new FileInfo(
+                Path.Combine(_rootPath, Key2Filename(key)));
+
+            if (fi.Exists)
             {
-                FileInfo fi = new FileInfo(
-                    Path.Combine(_rootPath, Key2Filename(key)));
-
-                if (fi.Exists)
-                {
-                    fi.Delete();
-                }
-
-                File.WriteAllText(fi.FullName, jsonString);
+                fi.Delete();
             }
+
+            File.WriteAllText(fi.FullName, jsonString);
         }
     }
 
@@ -130,12 +106,9 @@ public class FileSystemCache : IKeyValueCache
         {
             List<string> keys = new();
 
-            using (var impersonateContext = _impersonateor.ImpersonateContext(true))
+            foreach (var fi in new DirectoryInfo(_rootPath).GetFiles("*.json"))
             {
-                foreach (var fi in new DirectoryInfo(_rootPath).GetFiles("*.json"))
-                {
-                    keys.Add(Filename2Key(fi.Name));
-                }
+                keys.Add(Filename2Key(fi.Name));
             }
 
             return keys.ToArray();
@@ -173,22 +146,19 @@ public class FileSystemCache : IKeyValueCache
     {
         lock (_locker)
         {
-            using (var impersonateContext = _impersonateor.ImpersonateContext(true))
+            foreach (var fi in new DirectoryInfo(_rootPath).GetFiles("*.json"))
             {
-                foreach (var fi in new DirectoryInfo(_rootPath).GetFiles("*.json"))
+                try
                 {
-                    try
-                    {
-                        string jsonString = File.ReadAllText(fi.FullName);
-                        var item = JSerializer.Deserialize<JsonItemClass>(jsonString);
+                    string jsonString = File.ReadAllText(fi.FullName);
+                    var item = JSerializer.Deserialize<JsonItemClass>(jsonString);
 
-                        if (item.IsExpired)
-                        {
-                            fi.Delete();
-                        }
+                    if (item.IsExpired)
+                    {
+                        fi.Delete();
                     }
-                    catch { }
                 }
+                catch { }
             }
         }
     }

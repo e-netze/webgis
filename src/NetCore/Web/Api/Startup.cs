@@ -211,8 +211,6 @@ public class Startup
             options.CacheAsideProviderConfigValue = ApiConfigKeys.KeyValueAsideCacheProvider;
             options.CacheAsideConnectionStringConfigValue = ApiConfigKeys.KeyValueAsideCacheConnectionString;
             options.CacheAsideExpireSecondsDefault = 3600D;
-
-            options.ImpersonateUserConfigValue = ApiConfigKeys.ImpersonateUser;
         });
 
         #endregion

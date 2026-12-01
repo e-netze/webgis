@@ -9,6 +9,4 @@ public class KeyValueCacheServiceOptions
     public string CacheAsideProviderConfigValue { get; set; }
     public string CacheAsideConnectionStringConfigValue { get; set; }
     public double CacheAsideExpireSecondsDefault { get; set; }
-
-    public string ImpersonateUserConfigValue { get; set; }
 }
