@@ -195,6 +195,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - Limits against zip bombs: max. 50,000 entries, 50 MB per entry, 500 MB uncompressed in total; entries larger than
     their declared size are rejected. The limits are constants (no configuration).
   - No configuration change; exports created by the CMS keep importing without changes.
+- Security (CMS): The CMS ran without any authentication if `_config/application-security.config` was missing
+  (`UseApplicationSecurity = false`, fail-open).
+  - New `Cms.AppCode.Middleware.LocalOnlyWithoutSecurityMiddleware` (first in the pipeline): without the security config
+    only direct loopback requests are served; others get `403`. Requests carrying `X-Forwarded-For`, `X-Forwarded-Host`,
+    `Forwarded` or `X-Real-IP` are not considered local. A warning is logged at startup.
+  - **!! Breaking Change !!** CMS installations (Docker, behind a reverse proxy) without `application-security.config` are
+    no longer reachable remotely until the file is created (or `Username`/`Password` environment variables are set for the
+    initial setup). There is no opt-out.
 
 ## 8.26.4501
 

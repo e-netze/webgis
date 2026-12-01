@@ -376,6 +376,7 @@ public class Startup
                 app.UseHsts();
             }
 
+            app.UseLocalOnlyWithoutSecurity();
             app.UseWebgisAppBasePath();
             app.AddXForwardedProtoMiddleware();
 
