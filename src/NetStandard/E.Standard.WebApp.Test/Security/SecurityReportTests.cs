@@ -63,6 +63,18 @@ public class SecurityReportTests
     }
 
     [Fact]
+    public void RemoteInstance_ParseList_OptionalNameAndTrailingSlash()
+    {
+        var list = SecurityReportRemoteInstance.ParseList(" Staging|https://staging.example.com/api/ , https://prod.example.com/portal,, |");
+
+        Assert.Equal(new[]
+        {
+            new SecurityReportRemoteInstance("Staging", "https://staging.example.com/api"),
+            new SecurityReportRemoteInstance(null, "https://prod.example.com/portal")
+        }, list);
+    }
+
+    [Fact]
     public void SecurityReportData_JsonRoundtrip_KeepsRowsAndUsesEnumNames()
     {
         var data = new SecurityReportData

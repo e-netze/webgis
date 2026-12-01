@@ -53,9 +53,10 @@
     <h2>Security-Bericht</h2>
     <p>
         Zeigt die sicherheitsrelevanten Einstellungen der api.config und der portal.config, ihr Risiko und eine Bewertung für Internet- und Intranet-Installationen.
+        Weitere Instanzen (z. B. Staging, Produktion) können über security:report-instances in der api.config eingebunden werden.
         Ist für eine Instanz ein Installationsprofil festgelegt (@SecurityProfileExtensions.ConfigKey = internet | intranet), wird nur die Bewertung für dieses Profil angezeigt.
-        Die Einstellungen des Portals werden über einen geschützten, verschlüsselten Endpoint des Portals gelesen
-        (API und Portal müssen dieselben Crypto-Keys verwenden).
+        Die Einstellungen des Portals und weiterer Instanzen werden über einen geschützten, verschlüsselten Endpoint der jeweiligen Instanz gelesen
+        (alle Instanzen müssen dieselben Crypto-Keys verwenden).
         Die Empfehlungen entsprechen der Tabelle "Übersicht aller sicherheitsrelevanten Schlüssel" im
         <a href="@($"{docsBase}#annex-security-keys")" target="_blank" rel="noopener">Security-Anhang</a> der Admin-Dokumentation.
         Geheimnisse und Connection-Strings werden nur als gesetzt / nicht gesetzt angezeigt.
@@ -113,7 +114,10 @@
     @foreach (var instance in Model.AllInstances)
     {
         <section class="sr-instance">
-            <h3>@instance.Title (@instance.ConfigFile) <span class="sr-version">@instance.Version</span></h3>
+            <h3>
+                @instance.Title @(String.IsNullOrEmpty(instance.ConfigFile) ? "" : $"({instance.ConfigFile})")
+                <span class="sr-version">@instance.Version @instance.Source</span>
+            </h3>
             @if (instance.Error != null)
             {
                 <p role="alert" class="sr-error">@instance.Error</p>

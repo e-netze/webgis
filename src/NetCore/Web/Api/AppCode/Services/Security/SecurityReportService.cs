@@ -1,7 +1,9 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 
+using E.Standard.Api.App.Configuration;
 using E.Standard.Configuration.Services;
 using E.Standard.Platform;
 using E.Standard.WebApp.Options;
@@ -29,6 +31,26 @@ public class SecurityReportService
         => !String.IsNullOrEmpty(_securityOptions.EndpointAuthorizationUrlPassword)
            || (!String.IsNullOrEmpty(_securityOptions.EndpointAuthorizationBasicUsername)
                && !String.IsNullOrEmpty(_securityOptions.EndpointAuthorizationBasicPassword));
+
+    /// <summary>Further instances shown in the report (security:report-instances).</summary>
+    public IReadOnlyList<SecurityReportRemoteInstance> RemoteInstances
+        => SecurityReportRemoteInstance.ParseList(_config[ApiConfigKeys.SecurityReportInstances]);
+
+    /// <summary>Report data of this API for the securityreport/data endpoint (read by other APIs).</summary>
+    public SecurityReportData CreateData()
+    {
+        var api = CreateReport().Api;
+
+        return new SecurityReportData
+        {
+            InstanceType = "api",
+            Version = api.Version ?? "",
+            CreatedUtc = DateTime.UtcNow,
+            LoginEnabled = api.LoginEnabled,
+            Profile = api.Profile,
+            Rows = api.Rows
+        };
+    }
 
     public SecurityReport CreateReport()
     {

@@ -4,12 +4,12 @@ using System.Text.Json.Serialization;
 namespace E.Standard.WebApp.Security;
 
 /// <summary>
-/// Evaluated security report of an instance (e.g. webgis-portal), transferred (encrypted) to the
-/// security report page of the API.
+/// Evaluated security report of an instance (webgis-api, webgis-portal), transferred (encrypted) to the
+/// security report page of an API.
 /// </summary>
 public class SecurityReportData
 {
-    /// <summary>Kind of instance, e.g. <c>portal</c>.</summary>
+    /// <summary>Kind of instance: <c>api</c> or <c>portal</c>.</summary>
     public string InstanceType { get; init; } = "";
 
     public string InstanceName { get; init; } = "";

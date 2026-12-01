@@ -18,6 +18,9 @@ public class SecurityReportInstance
 
     public string? Version { get; init; }
 
+    /// <summary>Base URL the report was read from; <c>null</c> for this API.</summary>
+    public string? Source { get; init; }
+
     public IReadOnlyList<SecurityReportRow> Rows { get; init; } = Array.Empty<SecurityReportRow>();
 
     public IReadOnlyList<SecurityReportGroup> Groups { get; init; } = Array.Empty<SecurityReportGroup>();
@@ -41,7 +44,7 @@ public class SecurityReport
 {
     public SecurityReportInstance Api { get; init; } = new();
 
-    /// <summary>Other instances (webgis-portal), read via their encrypted securityreport/data endpoint.</summary>
+    /// <summary>Other instances (own webgis-portal, security:report-instances), read via their encrypted securityreport/data endpoint.</summary>
     public IReadOnlyList<SecurityReportInstance> Instances { get; set; } = Array.Empty<SecurityReportInstance>();
 
     public IEnumerable<SecurityReportInstance> AllInstances => new[] { Api }.Concat(Instances);

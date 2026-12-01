@@ -11,10 +11,13 @@ using Api.Core.AppCode.Services;
 using Api.Core.AppCode.Services.Security;
 
 using E.Standard.Custom.Core.Abstractions;
+using E.Standard.Security.Cryptography;
+using E.Standard.Security.Cryptography.Abstractions;
 using E.Standard.Web.Abstractions;
 using E.Standard.WebApp.Reflection;
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Logging;
 
@@ -22,7 +25,8 @@ namespace Api.Core.Controllers;
 
 /// <summary>
 /// Security report: shows the security-relevant api.config settings, their risk and a traffic light for internet and intranet
-/// installations, plus the portal.config settings of the webgis-portal (read via its encrypted securityreport/data endpoint). Independent of the subscriber login (which may be disabled).
+/// installations, plus the reports of the webgis-portal and further instances (security:report-instances), read via their
+/// encrypted securityreport/data endpoint. Independent of the subscriber login (which may be disabled).
 /// Access: secure-endpoint credentials (url password / basic / bearer token) or a direct local request (localhost).
 /// Without configured credentials the page is only reachable locally (fail-closed).
 /// </summary>
@@ -39,13 +43,15 @@ public class SecurityReportController : ApiBaseController
 
     private readonly SecurityReportService _report;
     private readonly SubscriberSecurityOverviewService _subscribers;
-    private readonly PortalSecurityReportClient _portalReport;
+    private readonly RemoteSecurityReportClient _remoteReport;
+    private readonly ICryptoService _crypto;
     private readonly ILogger<SecurityReportController> _logger;
 
     public SecurityReportController(ILogger<SecurityReportController> logger,
                                     SecurityReportService report,
                                     SubscriberSecurityOverviewService subscribers,
-                                    PortalSecurityReportClient portalReport,
+                                    RemoteSecurityReportClient remoteReport,
+                                    ICryptoService crypto,
                                     UrlHelperService urlHelper,
                                     IHttpService http,
                                     IEnumerable<ICustomApiService>? customServices = null)
@@ -53,14 +59,17 @@ public class SecurityReportController : ApiBaseController
     {
         _report = report;
         _subscribers = subscribers;
-        _portalReport = portalReport;
+        _remoteReport = remoteReport;
+        _crypto = crypto;
         _logger = logger;
     }
 
     public override void OnActionExecuting(ActionExecutingContext context)
     {
-        // The endpoint middleware lets requests pass if no credentials are configured. Never allow that remotely.
-        if (!_report.HasEndpointCredentials && !IsDirectLocalRequest())
+        // The report page allows localhost: without configured credentials never allow it remotely.
+        // (Data is fail-closed by its own attribute and may be called remotely with a bearer token.)
+        var isData = context.ActionDescriptor is ControllerActionDescriptor action && action.ActionName == nameof(Data);
+        if (!isData && !_report.HasEndpointCredentials && !IsDirectLocalRequest())
         {
             context.Result = new ContentResult
             {
@@ -77,7 +86,10 @@ public class SecurityReportController : ApiBaseController
     public async Task<IActionResult> Index()
     {
         var report = _report.CreateReport();
-        report.Instances = new[] { await _portalReport.GetReportAsync() };
+        report.Instances = await Task.WhenAll(
+            _report.RemoteInstances
+                .Select(_remoteReport.GetReportAsync)
+                .Prepend(_remoteReport.GetPortalReportAsync()));
 
         // the subscriber list is only relevant (and only loaded) if the login is enabled
         if (report.Api.LoginEnabled)
@@ -95,6 +107,17 @@ public class SecurityReportController : ApiBaseController
 
         return ViewResult(report);
     }
+
+    /// <summary>
+    /// Report data of this API for the security report of other APIs (security:report-instances).
+    /// Fail-closed (secure endpoint credentials or bearer token required). The response is encrypted
+    /// (<see cref="CryptoPurposes.SecurityReport"/>), so only instances with the same crypto keys can read it.
+    /// </summary>
+    [EndpointAuthorization(AuthorizationType = EndpointAuthorizationType.UrlPassword
+                                               | EndpointAuthorizationType.Basic
+                                               | EndpointAuthorizationType.BearerToken)]
+    public IActionResult Data()
+        => Content(_crypto.EncryptAuthenticated(_report.CreateData().ToJson(), CryptoPurposes.SecurityReport), "text/plain");
 
     private bool IsDirectLocalRequest()
     {
