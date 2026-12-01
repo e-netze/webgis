@@ -109,7 +109,7 @@ class AnnotationLayer : RestLayer
             if (!String.IsNullOrEmpty(this.IdFieldName))
             {
                 // Empty where is not allowed in REST
-                where = $"{this.IdFieldName}>0";  // or 1=1
+                where = $"{this.IdFieldName}>=0";  // or 1=1
             }
         }
 

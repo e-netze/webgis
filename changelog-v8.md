@@ -238,6 +238,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - **!! Breaking Change !!** CMS installations (Docker, behind a reverse proxy) without `application-security.config` are
     no longer reachable remotely until the file is created (or `Username`/`Password` environment variables are set for the
     initial setup). There is no opt-out.
+- Identify/Select: Features with Object ID `0` (e.g. PostGIS tables with an id column starting at 0) could not be
+  identified or selected.
+  - Default where clauses without a filter now use `{IdFieldName}>=0` instead of `>0` (ArcServer REST
+    `FeatureLayer`/`AnnotationLayer`, `Bridge.QueryLayerAsync`/`QueryCountLayerAsync`).
+  - `FeatureCollection.OrderByIds` and the `GML:ID` attribute of `Feature` accept Oid `0`; `OrderByIds` no longer throws
+    for features without `GlobalOid`.
+  - Fixed typo "Identifiziern" in the German tool name.
+  [Issue #536](https://github.com/e-netze/webgis-community/issues/536)
 
 ## 8.26.4501
 

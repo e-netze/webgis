@@ -92,7 +92,7 @@ public class Feature
     {
         get
         {
-            if (AttributeName == "GML:ID" && this.Oid > 0)
+            if (AttributeName == "GML:ID" && this.Oid >= 0)
             {
                 return this.Oid.ToString();
             }

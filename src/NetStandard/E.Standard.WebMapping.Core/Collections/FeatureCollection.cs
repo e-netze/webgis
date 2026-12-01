@@ -114,11 +114,11 @@ public class FeatureCollection : ThreadSafeList<Feature>, IClone<FeatureCollecti
         {
             var feature = tempFeatures.Where(f =>
             {
-                if (f.Oid > 0)
+                if (f.Oid >= 0)
                 {
-                    return id.Equals(f.Oid);
+                    return id.Equals((long)f.Oid);
                 }
-                else if (f.GlobalOid.Contains(":"))
+                else if (f.GlobalOid?.Contains(":") == true)
                 {
                     if (long.TryParse(f.GlobalOid.Split(':').Last(), out long oid))
                     {

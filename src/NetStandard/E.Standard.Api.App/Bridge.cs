@@ -996,7 +996,7 @@ public class Bridge : IBridge
                 filter.QueryGeometry = true;
                 break;
         }
-        filter.Where = String.IsNullOrWhiteSpace(whereClause) ? layer.IdFieldName + ">0" : whereClause;
+        filter.Where = String.IsNullOrWhiteSpace(whereClause) ? layer.IdFieldName + ">=0" : whereClause;
         filter.FeatureSpatialReference = featureSpatialReferernce;
         if (queryShape != null)
         {
@@ -1025,7 +1025,7 @@ public class Bridge : IBridge
         QueryFilter filter = new QueryFilter(layer.IdFieldName, 1000, 0);
         filter.SubFields = layer.IdFieldName;
 
-        filter.Where = String.IsNullOrWhiteSpace(whereClause) ? layer.IdFieldName + ">0" : whereClause;
+        filter.Where = String.IsNullOrWhiteSpace(whereClause) ? layer.IdFieldName + ">=0" : whereClause;
 
         int count = -1;
         if (layer is ILayer3)
