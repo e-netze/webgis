@@ -1,4 +1,5 @@
 ﻿@using Api.Core.AppCode.Services.Security
+@using E.Standard.WebApp.Security
 @using static Api.Core.AppCode.Services.Security.SecurityReportTexts
 @model SecurityReport
 
@@ -19,6 +20,11 @@
     .sr-cards { display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 0 20px; }
     .sr-card { border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px; min-width: 260px; }
     .sr-card h4 { margin: 0 0 8px; }
+    .sr-card-profile { margin: 0 0 4px; }
+    .sr-card-profile b { display: inline-block; min-width: 70px; }
+    .sr-version { font-weight: normal; font-size: .8em; color: #777; }
+    .sr-error { color: #a3211a; }
+    .sr-instance { margin-top: 24px; }
     .sr-card .sr-badge { margin: 0 6px 6px 0; }
     .sr-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .92em; }
     .sr-table th { position: sticky; top: 0; background: #f6f7f9; text-align: left; padding: 8px 10px; border-bottom: 2px solid #c9ced6; }
@@ -45,32 +51,43 @@
 <div class="sr">
     <h2>Security-Bericht</h2>
     <p>
-        Zeigt die sicherheitsrelevanten Einstellungen der api.config, ihr Risiko und eine Bewertung für Internet- und Intranet-Installationen.
+        Zeigt die sicherheitsrelevanten Einstellungen der api.config und der portal.config, ihr Risiko und eine Bewertung für Internet- und Intranet-Installationen.
+        Die Einstellungen des Portals werden über einen geschützten, verschlüsselten Endpoint des Portals gelesen
+        (API und Portal müssen dieselben Crypto-Keys verwenden).
         Die Empfehlungen entsprechen der Tabelle "Übersicht aller sicherheitsrelevanten Schlüssel" im
         <a href="@($"{docsBase}#annex-security-keys")" target="_blank" rel="noopener">Security-Anhang</a> der Admin-Dokumentation.
         Geheimnisse und Connection-Strings werden nur als gesetzt / nicht gesetzt angezeigt.
     </p>
 
-    @if (!Model.LoginEnabled)
-    {
-        <p role="status">Der Subscriber-Login ist deaktiviert (allow-subscriber-login). Einstellungen, die nur den Login betreffen, werden als nicht relevant angezeigt.</p>
-    }
     @if (!Model.HasEndpointCredentials)
     {
         <p role="alert" style="color:#b35c00">Es sind keine Secure-Endpoint-Zugangsdaten konfiguriert (security:secure-endpoint-url-password oder security:secure-endpoint-basicauth-*). Diese Seite ist daher nur direkt am Server (localhost) erreichbar.</p>
     }
 
     <div class="sr-cards">
-        @foreach (var internet in new[] { true, false })
+        @foreach (var instance in Model.AllInstances)
         {
             <div class="sr-card">
-                <h4>@(internet ? "Internet" : "Intranet")</h4>
-                @foreach (var s in Statuses)
+                <h4>@instance.Title <span class="sr-version">@instance.Version</span></h4>
+                @if (instance.Error != null)
                 {
-                    var n = Model.Count(internet, s);
-                    if (n > 0)
+                    <span class="sr-badge sr-critical">✖ Nicht verfügbar</span>
+                }
+                else
+                {
+                    @foreach (var internet in new[] { true, false })
                     {
-                        <span class="sr-badge sr-@Css(s)">@Icon(s) @n &nbsp;@Status(s)</span>
+                        <div class="sr-card-profile">
+                            <b>@(internet ? "Internet" : "Intranet")</b>
+                            @foreach (var s in Statuses)
+                            {
+                                var n = instance.Count(internet, s);
+                                if (n > 0)
+                                {
+                                    <span class="sr-badge sr-@Css(s)">@Icon(s) @n &nbsp;@Status(s)</span>
+                                }
+                            }
+                        </div>
                     }
                 }
             </div>
@@ -81,17 +98,34 @@
         <input type="checkbox" id="sr-only-findings" /> Nur Abweichungen anzeigen
     </label>
 
-    <partial name="_Groups" model="Model.Groups" />
+    @foreach (var instance in Model.AllInstances)
+    {
+        <section class="sr-instance">
+            <h3>@instance.Title (@instance.ConfigFile) <span class="sr-version">@instance.Version</span></h3>
+            @if (instance.Error != null)
+            {
+                <p role="alert" class="sr-error">@instance.Error</p>
+            }
+            else
+            {
+                if (!instance.LoginEnabled)
+                {
+                    <p role="status">Der Subscriber-Login ist deaktiviert (allow-subscriber-login). Einstellungen, die nur den Login betreffen, werden als nicht relevant angezeigt.</p>
+                }
+                <partial name="_Groups" model="instance.Groups" />
+            }
+        </section>
+    }
 
     @if (Model.SubscribersError)
     {
-        <h3>Subscriber</h3>
+        <h3>Subscriber (API)</h3>
         <p role="alert" style="color:#b35c00">Die Subscriber-Liste konnte nicht gelesen werden (siehe Log).</p>
     }
     else if (Model.Subscribers != null)
     {
         var withMfa = Model.Subscribers.Count(s => s.Mfa == SubscriberMfaState.Enabled);
-        <h3>Subscriber</h3>
+        <h3>Subscriber (API)</h3>
         <p>
             @Model.Subscribers.Count Subscriber, davon @withMfa mit Zwei-Faktor-Authentifizierung (2FA).
             Es werden nur Benutzernamen angezeigt.

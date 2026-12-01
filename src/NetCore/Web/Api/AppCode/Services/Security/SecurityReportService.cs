@@ -1,11 +1,11 @@
 #nullable enable
 
 using System;
-using System.Collections.Generic;
-using System.Linq;
 
 using E.Standard.Configuration.Services;
+using E.Standard.Platform;
 using E.Standard.WebApp.Options;
+using E.Standard.WebApp.Security;
 
 using Microsoft.Extensions.Options;
 
@@ -35,41 +35,19 @@ public class SecurityReportService
         string? Read(string key) => _config[$"Api:{key}"];
 
         var loginEnabled = bool.TryParse(Read("allow-subscriber-login"), out var login) && login;
-        var context = new SecurityRuleContext(Read, loginEnabled);
-
-        var rows = SecurityReportRules.Rules.Select(rule =>
-        {
-            var isSet = context.IsSet(rule.Key);
-
-            return new SecurityReportRow
-            {
-                Key = rule.Key,
-                DefaultValue = rule.DefaultValue,
-                Category = rule.Category,
-                Group = rule.Group,
-                Risk = rule.Risk,
-                AnnexAnchor = rule.AnnexAnchor,
-                Secret = rule.Secret,
-                IsSet = isSet,
-                Value = isSet && !rule.Secret ? context.Raw(rule.Key) : null,
-                Internet = rule.ToStatus(rule.Internet(context), context),
-                Intranet = rule.ToStatus(rule.Intranet(context), context)
-            };
-        }).ToArray();
-
-        var groups = rows
-            .GroupBy(r => r.Group)
-            .OrderBy(g => g.Key)
-            .Select(g => new SecurityReportGroup(g.Key,
-                                                 SecurityReportRules.GroupRisk(g.Key, g.Select(r => r.Risk)),
-                                                 g.ToArray()))
-            .ToArray();
+        var rows = SecurityReportEvaluator.Evaluate(SecurityReportRules.Rules, Read, loginEnabled);
 
         return new SecurityReport
         {
-            Rows = rows,
-            Groups = groups,
-            LoginEnabled = loginEnabled,
+            Api = new SecurityReportInstance
+            {
+                Title = "WebGIS API",
+                ConfigFile = "api.config",
+                Version = WebGISVersion.Version.ToString(),
+                Rows = rows,
+                Groups = SecurityReportEvaluator.BuildGroups(rows),
+                LoginEnabled = loginEnabled
+            },
             HasEndpointCredentials = HasEndpointCredentials
         };
     }

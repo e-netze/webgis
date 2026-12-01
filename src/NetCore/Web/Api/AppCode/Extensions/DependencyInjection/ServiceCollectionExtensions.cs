@@ -152,6 +152,7 @@ static public class ServiceCollectionExtensions
         services.AddHostedService<SubscriberMfaStartupCheckService>();
         services.AddSingleton<SecurityReportService>();
         services.AddTransient<SubscriberSecurityOverviewService>();
+        services.AddTransient<PortalSecurityReportClient>();
         services.AddHostedService<SecurityReportStartupService>();
         services.AddSingleton<SubscriberLoginThrottleService>();
         services.AddSingleton<ILoginThrottleStore>(serviceProvider =>

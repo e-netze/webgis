@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Threading.Tasks;
 
 using Api.Core.AppCode.Mvc;
 using Api.Core.AppCode.Services;
@@ -21,7 +22,7 @@ namespace Api.Core.Controllers;
 
 /// <summary>
 /// Security report: shows the security-relevant api.config settings, their risk and a traffic light for internet and intranet
-/// installations. Independent of the subscriber login (which may be disabled).
+/// installations, plus the portal.config settings of the webgis-portal (read via its encrypted securityreport/data endpoint). Independent of the subscriber login (which may be disabled).
 /// Access: secure-endpoint credentials (url password / basic / bearer token) or a direct local request (localhost).
 /// Without configured credentials the page is only reachable locally (fail-closed).
 /// </summary>
@@ -38,11 +39,13 @@ public class SecurityReportController : ApiBaseController
 
     private readonly SecurityReportService _report;
     private readonly SubscriberSecurityOverviewService _subscribers;
+    private readonly PortalSecurityReportClient _portalReport;
     private readonly ILogger<SecurityReportController> _logger;
 
     public SecurityReportController(ILogger<SecurityReportController> logger,
                                     SecurityReportService report,
                                     SubscriberSecurityOverviewService subscribers,
+                                    PortalSecurityReportClient portalReport,
                                     UrlHelperService urlHelper,
                                     IHttpService http,
                                     IEnumerable<ICustomApiService>? customServices = null)
@@ -50,6 +53,7 @@ public class SecurityReportController : ApiBaseController
     {
         _report = report;
         _subscribers = subscribers;
+        _portalReport = portalReport;
         _logger = logger;
     }
 
@@ -70,12 +74,13 @@ public class SecurityReportController : ApiBaseController
         base.OnActionExecuting(context);
     }
 
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
         var report = _report.CreateReport();
+        report.Instances = new[] { await _portalReport.GetReportAsync() };
 
         // the subscriber list is only relevant (and only loaded) if the login is enabled
-        if (report.LoginEnabled)
+        if (report.Api.LoginEnabled)
         {
             try
             {

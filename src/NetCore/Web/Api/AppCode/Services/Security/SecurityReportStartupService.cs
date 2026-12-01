@@ -5,6 +5,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
+using E.Standard.WebApp.Security;
+
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -48,10 +50,10 @@ public class SecurityReportStartupService : IHostedService
     {
         var profile = internet ? "internet" : "intranet";
 
-        var critical = report.Rows
+        var critical = report.Api.Rows
             .Where(r => (internet ? r.Internet : r.Intranet) == SecurityStatus.Critical)
             .Select(r => r.Key).ToArray();
-        var warnings = report.Rows
+        var warnings = report.Api.Rows
             .Where(r => (internet ? r.Internet : r.Intranet) == SecurityStatus.Warning)
             .Select(r => r.Key).ToArray();
 

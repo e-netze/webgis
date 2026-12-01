@@ -1,5 +1,7 @@
 #nullable enable
 
+using E.Standard.WebApp.Security;
+
 namespace Api.Core.AppCode.Services.Security;
 
 /// <summary>Display texts/icons of the security report page (German, like the rest of the page).</summary>
@@ -53,6 +55,7 @@ public static class SecurityReportTexts
         SecurityGroup.BruteForceProtection => "Brute-Force-Schutz (Captcha/Lockout)",
         SecurityGroup.AdminEndpoints => "Admin-Endpoints",
         SecurityGroup.TlsCsrf => "TLS & CSRF",
+        SecurityGroup.EmbeddingHeaderAuth => "Einbettung & Header-Auth",
         SecurityGroup.ExternalContent => "Externe Inhalte",
         SecurityGroup.DataQueries => "Daten & Abfragen",
         SecurityGroup.ReverseProxy => "Reverse Proxy",

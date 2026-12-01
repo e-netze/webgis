@@ -1,10 +1,6 @@
-#nullable enable
+using System.Text.Json.Serialization;
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
-namespace Api.Core.AppCode.Services.Security;
+namespace E.Standard.WebApp.Security;
 
 public enum SecurityCategory
 {
@@ -22,6 +18,7 @@ public enum SecurityGroup
     BruteForceProtection,
     AdminEndpoints,
     TlsCsrf,
+    EmbeddingHeaderAuth,
     ExternalContent,
     DataQueries,
     ReverseProxy,
@@ -114,7 +111,7 @@ public class SecurityRule
         RequiresLogin = requiresLogin;
     }
 
-    /// <summary>Key as written in api.config (<c>section:key</c>), without the leading <c>Api:</c>.</summary>
+    /// <summary>Key as written in api.config/portal.config (<c>section:key</c>), without the leading <c>Api:</c>/<c>Portal:</c>.</summary>
     public string Key { get; }
     public string DefaultValue { get; }
     public SecurityCategory Category { get; }
@@ -171,6 +168,7 @@ public class SecurityReportRow
     public SecurityStatus Internet { get; init; }
     public SecurityStatus Intranet { get; init; }
 
+    [JsonIgnore]
     public bool IsFinding => Internet is SecurityStatus.Critical or SecurityStatus.Warning
                              || Intranet is SecurityStatus.Critical or SecurityStatus.Warning;
 }
@@ -212,22 +210,4 @@ public class SecurityReportGroup
         var present = statuses.ToHashSet();
         return Severity.FirstOrDefault(present.Contains, SecurityStatus.NotApplicable);
     }
-}
-
-public class SecurityReport
-{
-    public IReadOnlyList<SecurityReportRow> Rows { get; init; } = Array.Empty<SecurityReportRow>();
-
-    public IReadOnlyList<SecurityReportGroup> Groups { get; init; } = Array.Empty<SecurityReportGroup>();
-
-    public bool LoginEnabled { get; init; }
-
-    public bool HasEndpointCredentials { get; init; }
-
-    public IReadOnlyList<SubscriberSecurityRow>? Subscribers { get; set; }
-
-    public bool SubscribersError { get; set; }
-
-    public int Count(bool internet, SecurityStatus status)
-        => Rows.Count(r => (internet ? r.Internet : r.Intranet) == status);
 }

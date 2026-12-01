@@ -4,9 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using E.Standard.WebApp.Security;
+
 namespace Api.Core.AppCode.Services.Security;
 
 using static SecurityVerdict;
+using static SecurityRuleChecks;
 
 /// <summary>
 /// Central definition of all security-relevant api.config keys of the security report.
@@ -54,9 +57,6 @@ public static class SecurityReportRules
         [Legacy] = SecurityGroup.Legacy
     };
 
-    // Overrides the static group risk (default: highest risk of the group's rules).
-    private static readonly Dictionary<SecurityGroup, SecurityRisk> GroupRiskOverrides = new();
-
     private const string DefaultTermWhiteList = @"^[\p{L}\p{N} _.,%/#:()+&@'\-]{0,120}$";
 
     private const SecurityCategory CompatOptOut = SecurityCategory.CompatibilityOptOut;
@@ -64,40 +64,6 @@ public static class SecurityReportRules
     private const SecurityCategory Fine = SecurityCategory.FineTuning;
 
     public static IReadOnlyList<SecurityRule> Rules { get; } = Build();
-
-    public static SecurityRisk GroupRisk(SecurityGroup group, IEnumerable<SecurityRisk> ruleRisks)
-        => GroupRiskOverrides.TryGetValue(group, out var risk)
-            ? risk
-            : ruleRisks.DefaultIfEmpty(SecurityRisk.Info).Min();  // High (= 0) is the highest risk
-
-    private static SecurityVerdict V(bool ok) => ok ? Ok : Deviation;
-
-    private static SecurityVerdict InRange(SecurityRuleContext c, string key, long def, long min, long max)
-    {
-        var v = c.Int(key, def);
-        return V(v >= min && v <= max);
-    }
-
-    // secure endpoint credentials: internet => deviation, intranet => hint when missing
-    private static SecurityVerdict EndpointCredentials(SecurityRuleContext c, bool internet, string key)
-    {
-        var urlPassword = c.IsSet("security:secure-endpoint-url-password");
-        var user = c.IsSet("security:secure-endpoint-basicauth-username");
-        var password = c.IsSet("security:secure-endpoint-basicauth-password");
-
-        // username without password (or vice versa) is an incomplete configuration
-        if (user != password && key != "security:secure-endpoint-url-password")
-        {
-            return Deviation;
-        }
-
-        if (urlPassword || (user && password))
-        {
-            return Ok;
-        }
-
-        return internet ? Deviation : Hint;
-    }
 
     // user-added custom services: disabled => not applicable, enabled => the host blacklist can restrict the reachable public hosts further
     private static SecurityVerdict CustomServiceHostBlacklist(SecurityRuleContext c, bool internet)
