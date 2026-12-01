@@ -30,6 +30,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 - **Breaking change:** `[url-parameter:...]` values in presentation filters (visfilter) are validated: unquoted values may only contain letters, digits and `_ . , : -`, and filter clauses must not contain `;`, `--` or comments. Set `security:visfilter-value-validation` = `legacy` in `api.config` as a temporary workaround.
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-visfilter)
 - Maps saved after the update contain new signatures for filters and dynamic content that older API versions sharing the same storage do not accept; existing maps keep working.
+- **Breaking change:** Secure endpoints (`diagnostic`, `cache/list`, `cache/collect`) deny access (`401`) while no `security:secure-endpoint-url-password` or `secure-endpoint-basicauth-username`/`-password` is configured in `api.config`/`portal.config`; set these keys to keep using them. `cache/clear` stays open when nothing is configured.
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-endpoints)
 
 ### New
 

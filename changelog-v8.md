@@ -141,6 +141,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
     signature are re-signed when a map is loaded. Maps saved with this version fail these checks on older API
     versions sharing the same storage.
   [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-dynamic-content)
+- Secure endpoints (`diagnostic`, `cache/list`, `cache/collect` of API and Portal) fail closed: if no `security:secure-endpoint-url-password` / `secure-endpoint-basicauth-*` is configured, access is denied (`401`) instead of accepting an empty password (no `pwd` parameter or Basic `Og==`). Credentials are compared in constant time, an invalid Basic header returns `401` instead of an error, and the Localhost check (`Setup`, security report) also rejects requests carrying `X-Forwarded-*`, `X-Real-IP` or `Forwarded` headers.
+  **!! Breaking Change !!** Installations without configured secure-endpoint credentials can no longer use these endpoints until the keys are set. `cache/clear` stays open when nothing is configured.
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-endpoints)
 
 ### Fixed
 
