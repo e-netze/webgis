@@ -16,8 +16,14 @@ public static class ExpressionClassifier
             return ExpressionSyntax.LegacyTemplate;
         }
 
+        if (Char.IsDigit(source[0]))
+        {
+            return StartsWithNumberExpression(source)
+                ? ExpressionSyntax.StructuredExpression
+                : ExpressionSyntax.LegacyTemplate;
+        }
+
         if (source[0] is '"' or '(' or '-' or '!'
-            || Char.IsDigit(source[0])
             || StartsWithKeywordExpression(source, "true")
             || StartsWithKeywordExpression(source, "false")
             || StartsWithKeywordExpression(source, "null"))
@@ -93,6 +99,25 @@ public static class ExpressionClassifier
         return identifierLength < source.Length && source[identifierLength] == '('
             ? ExpressionSyntax.StructuredExpression
             : ExpressionSyntax.LegacyTemplate;
+    }
+
+    // A leading number is only structured if followed by an operator or the end,
+    // e.g. "42" or "1 + [X]" - but not legacy templates like "1:[SCALE]" or "10:00 Uhr".
+    private static bool StartsWithNumberExpression(string source)
+    {
+        var position = 0;
+        while (position < source.Length && (Char.IsDigit(source[position]) || source[position] == '.'))
+        {
+            position++;
+        }
+
+        while (position < source.Length && Char.IsWhiteSpace(source[position]))
+        {
+            position++;
+        }
+
+        return position == source.Length
+            || "+-*/%<>=&|!".Contains(source[position]);
     }
 
     private static bool StartsWithKeywordExpression(string source, string keyword)

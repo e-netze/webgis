@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 
 using System;
 using System.Collections.Generic;
@@ -49,9 +49,7 @@ public class SecurityReportController : PortalBaseController
     /// Fail-closed (secure endpoint credentials or bearer token required). The response is encrypted
     /// (<see cref="CryptoPurposes.SecurityReport"/>), so only instances with the same crypto keys can read it.
     /// </summary>
-    [EndpointAuthorization(
-        AuthorizationType = EndpointAuthorizationType.UrlPassword | EndpointAuthorizationType.Basic | EndpointAuthorizationType.BearerToken
-        )]
+    [EndpointAuthorization(AuthorizationType = EndpointAuthorizationType.BearerToken)]
     public IActionResult Data()
     {
         string? Read(string key) => _config[PortalConfigKeys.ToKey(key)];

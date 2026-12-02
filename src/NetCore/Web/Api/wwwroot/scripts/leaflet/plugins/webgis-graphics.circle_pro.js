@@ -121,7 +121,7 @@
     _circleLableText: function (circle) {
         var radius = this.getRadius();
         if (radius === 0.0)
-            return '';
+            return '0m';
 
         var label;
         if (radius > 1000) {
