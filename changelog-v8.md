@@ -260,6 +260,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   [Issue #536](https://github.com/e-netze/webgis-community/issues/536)
 - Portal: The `portal.css` of a portal page in `wwwroot/content/portals/{page-id}/` was never loaded when
   `portal-custom-content-rootpath` is not set (`CustomContentService.PagePortalCssVersion` looked in `content/companies`).
+- Identify/Search: Legacy table field expressions starting with a number (e.g. `1:[Maßstab]`) were treated as
+  structured expressions since 8.26.4104 and failed with `Unexpected character ':'`.
+  `ExpressionClassifier` now only treats a leading number as structured if it is followed by an operator or the
+  end (e.g. `42`, `1.5 * [X]`); otherwise the expression stays a legacy template.
+  - Errors in structured table column expressions (`TableFieldExpression`, compile and evaluation) now name the
+    column and the expression, e.g. `Table column 'Scale': error in expression "...": Unexpected character ':' at position 2`.
+  [Issue #537](https://github.com/e-netze/webgis-community/issues/537)
 
 ## 8.26.4501
 

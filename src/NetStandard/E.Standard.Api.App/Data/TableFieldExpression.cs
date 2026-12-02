@@ -31,13 +31,20 @@ public sealed class TableFieldExpression : TableField
 
         if (expressionContext.CompiledExpression is not null)
         {
-            return WebGIS.CMS.Expressions.ExpressionEvaluator.EvaluateStructuredExpression(
-                expressionContext.CompiledExpression,
-                feature,
-                (targetSRefId, functionName) => TransformShape(
-                    feature.Shape,
-                    targetSRefId,
-                    functionName));
+            try
+            {
+                return WebGIS.CMS.Expressions.ExpressionEvaluator.EvaluateStructuredExpression(
+                    expressionContext.CompiledExpression,
+                    feature,
+                    (targetSRefId, functionName) => TransformShape(
+                        feature.Shape,
+                        targetSRefId,
+                        functionName));
+            }
+            catch (ExpressionException exception)
+            {
+                throw CreateExpressionError(exception);
+            }
         }
 
         return WebGIS.CMS.Expressions.ExpressionEvaluator.EvaluateLegacyTableColumn(
@@ -52,10 +59,20 @@ public sealed class TableFieldExpression : TableField
     {
         if (ExpressionClassifier.Classify(Expression) == ExpressionSyntax.StructuredExpression)
         {
+            CompiledExpression compiledExpression;
+            try
+            {
+                compiledExpression = new Parsing.StructuredExpressions.ExpressionEvaluator().Compile(Expression);
+            }
+            catch (ExpressionException exception)
+            {
+                throw CreateExpressionError(exception);
+            }
+
             return new ExpressionRenderingContext(
                 requestHeaders,
                 Expression,
-                new Parsing.StructuredExpressions.ExpressionEvaluator().Compile(Expression),
+                compiledExpression,
                 legacyParameters: null,
                 containsLegacyEvalExpression: false);
         }
@@ -67,6 +84,11 @@ public sealed class TableFieldExpression : TableField
             legacyParameters: Helper.GetKeyParameters(Expression),
             containsLegacyEvalExpression: Expression?.Contains("$") == true);
     }
+
+    private ArgumentException CreateExpressionError(ExpressionException exception)
+        => new(
+            $"Table column '{ColumnName}': error in expression \"{Expression}\": {exception.Message}",
+            exception);
 
     private static Shape TransformShape(
         Shape source,
