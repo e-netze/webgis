@@ -91,6 +91,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - The MapBuilder for a subscriber client is opened via the new API action `Subscribers/OpenMapBuilder`
     (clients page); old/bookmarked MapBuilder links with a `clientid` parameter no longer work.
   - API and Portal must be updated together.
+  - Unified access check `PortalBaseController.VerifyBuilderAccess`: requests without portal id are rejected,
+    a `clientid` must be signed, `~/mapbuilder` / `~/appbuilder` (no portal) is only allowed with a signed
+    `clientid`, and a portal id still requires a map author of the portal page.
 - Security (Storage): Disabled the legacy HTTP storage (API -> API via `/storage/...`), which
   derived the user identity from client-supplied, only encrypted (not authenticated) parameters and
   allowed anonymous writes. **!! Breaking Change !!**

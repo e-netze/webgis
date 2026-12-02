@@ -73,6 +73,8 @@ public class MapBuilderController : PortalBaseController
                 }
             }
 
+            bool hasPortalId = VerifyBuilderAccess(id, clientid);
+
             if (String.IsNullOrWhiteSpace(clientid))
             {
                 clientid = $"'{_urlHelper.AppRootUrl(Request, this).RemoveEndingSlashes()}/hmac'"; // Webgis5Globals.AppRootUrl(this.Request) + "hmac";
@@ -83,14 +85,10 @@ public class MapBuilderController : PortalBaseController
                     clientid = hmac.ToJs();
                 }
             }
-            else
-            {
-                VerifySignedBuilderClientId(clientid);
-            }
 
             bool isPortalOwner = false;
 
-            if (String.IsNullOrWhiteSpace(id) || id.IsNonePortalId())
+            if (!hasPortalId)
             {
                 id = String.Empty;
             }

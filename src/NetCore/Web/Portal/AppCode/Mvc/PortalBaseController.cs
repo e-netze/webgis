@@ -201,6 +201,33 @@ public class PortalBaseController : Controller/*, IPortalBaseController<IActionR
         return portal.Subscriber == portalUser.Username;
     }
 
+    // MapBuilder/AppBuilder access rules:
+    //  - no id                          => not allowed (route is always {id}/...builder, id is "~" or a portal id)
+    //  - clientid given                 => must carry a valid signature from the api (subscriber clients page)
+    //  - none portal id ("~") && no client => not allowed
+    //  - portal id given                => caller must be an authorized map author (checked by the controller)
+    // Returns true, if a (real) portal id is given.
+    protected bool VerifyBuilderAccess(string id, string clientid)
+    {
+        if (String.IsNullOrWhiteSpace(id))
+        {
+            throw new Exception("Not allowed. No portal id given.");
+        }
+
+        bool hasPortalId = !id.IsNonePortalId();
+
+        if (!String.IsNullOrWhiteSpace(clientid))
+        {
+            VerifySignedBuilderClientId(clientid);
+        }
+        else if (!hasPortalId)
+        {
+            throw new Exception("Not allowed. Open the builder from a portal page or from the WebGIS API subscriber clients page.");
+        }
+
+        return hasPortalId;
+    }
+
     private const int BuilderClientIdSignatureMaxAgeSeconds = 60;
 
     // A clientid from the query (MapBuilder/AppBuilder) is only accepted with a signature
