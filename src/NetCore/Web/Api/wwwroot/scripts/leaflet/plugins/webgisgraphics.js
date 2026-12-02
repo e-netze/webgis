@@ -667,8 +667,9 @@ L.CirclePro = L.LayerCollection.extend({
 
     _circleLableText: function (circle) {
         var radius = this.getRadius();
+        // always return a label, otherwise the text layer is never created if the first rebuild has radius 0 (e.g. point snapping)
         if (radius === 0.0)
-            return '';
+            return '0m';
 
         var label;
         if (radius > 1000) {

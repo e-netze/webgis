@@ -267,6 +267,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - Errors in structured table column expressions (`TableFieldExpression`, compile and evaluation) now name the
     column and the expression, e.g. `Table column 'Scale': error in expression "...": Unexpected character ':' at position 2`.
   [Issue #537](https://github.com/e-netze/webgis-community/issues/537)
+- Sketch construction (arc intersection / `distance-distance`): The radius label of a circle was sometimes
+  never shown, e.g. with point snapping, when the first circle point was identical to the center (radius 0).
+  `L.CirclePro` now returns the label `0m` for radius 0, so the text label is always created.
+  [Issue #529](https://github.com/e-netze/webgis-community/issues/529)
 
 ## 8.26.4501
 

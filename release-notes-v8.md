@@ -81,6 +81,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 - Portal: The `portal.css` of a portal page stored in `wwwroot/content/portals/{page-id}/` is loaded again when `portal-custom-content-rootpath` is not set in `portal.config`.
 - Identify/Search: Query table columns with an expression starting with a number (e.g. `1:[Maßstab]`) no longer cause an error; they are rendered as text templates again, as before 8.26.4104. Errors in table column expressions now name the column and the expression.
   [Issue #537](https://github.com/e-netze/webgis-community/issues/537)
+- Sketch construction: the radius of the arc intersection tool was sometimes not shown (e.g. with point snapping).
+  [Issue #529](https://github.com/e-netze/webgis-community/issues/529)
 
 ## 8.26.4501
 
