@@ -1,4 +1,4 @@
-# Release Notes - WebGIS V8
+﻿# Release Notes - WebGIS V8
 
 Compact, admin-oriented summary of the changes in WebGIS V8: upgrade notes, new features and
 configuration options, and fixed issues. For the full technical details see
@@ -8,6 +8,10 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 (e.g. `8.26.4102` = 2026, week 41).
 
 ## Unreleased
+
+### Upgrade notes
+
+## 8.26.4903
 
 ### Upgrade notes
 

@@ -1,4 +1,4 @@
-# Change Log - WebGIS V8
+﻿# Change Log - WebGIS V8
 
 All notable changes to WebGIS V8 are documented in this file.
 A compact, admin-oriented summary is available in [release-notes-v8.md](release-notes-v8.md).
@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## Unreleased
 
 ### Added
+
+
+## Unreleased
+
+### 8.26.4903
 
 - Security (Subscriber login): Hardened the forms login `/Subscribers/Login` (map authors and admins),
   which can now be reachable from the internet.
