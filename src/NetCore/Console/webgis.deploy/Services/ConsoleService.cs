@@ -151,7 +151,8 @@ class ConsoleService
 
     public void WriteCharLine(char character)
     {
-        Console.Write(new string(character, Console.WindowWidth));
+        // Console.WindowWidth throws if the output is redirected (no console window)
+        Console.Write(new string(character, Console.IsOutputRedirected ? 80 : Console.WindowWidth));
     }
 
     public void WriteBlock(string message, char blockChar = '*')

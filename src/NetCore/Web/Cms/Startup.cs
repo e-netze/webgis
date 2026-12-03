@@ -231,7 +231,7 @@ public class Startup
                     }
                 }
                 catch { }
-                config.LoadOrCreate(keyPath.AppendToDefaultConfigPaths().ToArray(), typeof(CustomPasswords));
+                config.LoadOrCreate(keyPath.PrependToDefaultConfigPaths().ToArray(), typeof(CustomPasswords));
             });
         }
 

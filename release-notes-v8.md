@@ -11,12 +11,17 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 
 ### Upgrade notes
 
+- Windows: if both `<app>/_config/keys.config` and a `keys.config` in the configured shared keys path exist and differ, now only the shared one is used (previously some passwords were taken from `_config`). Check the startup log for a `keys.config ... differs` warning and keep only one `keys.config`.
+
 ### New
 
 - Optional rotating security keys (`keys.rotation.config`, managed with the new `webgis.deploy --keys-rotation-*` commands) for cookies, tokens and other short-lived values, reloadable without restart via `/cache/reloadkeys`; without the file nothing changes.
   [Docs](https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#hardening-rotation-keys)
 
 ### Fixed
+
+- `webgis.deploy` no longer crashes when its output is redirected (e.g. automated updates via scheduled task).
+- `keys.config` is loaded only from the first existing location (shared keys path first, then `_config`); no new random `keys.config` is created anymore if only `_config` contains one.
 
 ## 8.26.4903
 

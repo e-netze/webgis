@@ -24,6 +24,18 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - `webgis.deploy`: new commands `--keys-rotation-create|add|activate|remove|list|copy`
     (`--active`, `--force`, `--target`); the file is copied with every deployment.
   [Docs](https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#hardening-rotation-keys)
+  [Architecture](docs/architecture/rotating-security-keys.md)
+
+### Fixed
+
+- `webgis.deploy`: No longer crashes with "invalid handle" (`Console.WindowWidth`) when the output is
+  redirected (file, pipe, scheduled task, CI).
+- Security: `keys.config` is now loaded only from the first existing location: the shared
+  keys path configured in `api.config`, `portal.config` or `cms.config` first, then
+  `<app>/_config` (Windows). Previously both were applied (default password/salt from the shared path,
+  custom passwords from `_config`), and a new random `keys.config` was created in the shared path if
+  only `_config` existed. A warning is logged at startup if a further, differing `keys.config` exists.
+  `AppendToDefaultConfigPaths` was renamed to `PrependToDefaultConfigPaths`.
 
 ## Unreleased
 

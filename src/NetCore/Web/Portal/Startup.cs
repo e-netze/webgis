@@ -177,7 +177,7 @@ public class Startup
                 }
 
                 cryptoOptions.LoadOrCreate(
-                        this.Configuration[PortalConfigKeys.SharedCryptoKeysPath].AppendToDefaultConfigPaths().ToArray(),
+                        this.Configuration[PortalConfigKeys.SharedCryptoKeysPath].PrependToDefaultConfigPaths().ToArray(),
                         typeof(CustomPasswords),
                         legacyKeys,
                         !String.IsNullOrEmpty(Configuration[$"{PortalConfigKeys.ConfigurationSectionName}:security:use-legacy-salt"])

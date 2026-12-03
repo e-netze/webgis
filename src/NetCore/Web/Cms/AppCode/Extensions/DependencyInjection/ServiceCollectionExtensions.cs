@@ -90,7 +90,7 @@ static public class ServiceCollectionExtensions
                     }
                     catch { }
                     var cryptoOptions = new E.Standard.Security.Cryptography.Services.CryptoServiceOptions();
-                    cryptoOptions.LoadOrCreate(keyPath.AppendToDefaultConfigPaths().ToArray(), typeof(CustomPasswords));
+                    cryptoOptions.LoadOrCreate(keyPath.PrependToDefaultConfigPaths().ToArray(), typeof(CustomPasswords));
 
                     config.DefaultPassword = cryptoOptions.DefaultPassword;
                     config.HashBytesSalt = cryptoOptions.HashBytesSalt;  // todo: legacy salt from config?

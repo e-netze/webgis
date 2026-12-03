@@ -425,7 +425,7 @@ static public class ServiceCollectionExtensions
                 {
                     var cryptoOptions = new E.Standard.Security.Cryptography.Services.CryptoServiceOptions();
                     cryptoOptions.LoadOrCreate(
-                                configuration[ApiConfigKeys.SharedCryptoKeysPath].AppendToDefaultConfigPaths().ToArray(),
+                                configuration[ApiConfigKeys.SharedCryptoKeysPath].PrependToDefaultConfigPaths().ToArray(),
                                 typeof(CustomPasswords),
                                 customLegacySalt:
                                     !String.IsNullOrEmpty(configuration[$"{ApiConfigKeys.ConfigurationSectionName}:security:use-legacy-salt"])

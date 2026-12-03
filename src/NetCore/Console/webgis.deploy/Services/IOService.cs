@@ -75,9 +75,7 @@ internal class IOService
         {
             counter++;
 
-            ClearCurrentConsoleLine();
-            var message = $"Copy {newPath}";
-            Console.Write(message.Substring(0, Math.Min(message.Length, Console.WindowWidth)));
+            WriteProgress($"Copy {newPath}");
 
             File.Copy(newPath, newPath.Replace(sourcePath, targetPath), true);
         }
@@ -93,9 +91,7 @@ internal class IOService
         foreach (var fi in new DirectoryInfo(sourcePath).GetFiles(filter))
         {
             counter++;
-            ClearCurrentConsoleLine();
-            var message = $"Copy {fi.FullName}";
-            Console.Write(message.Substring(0, Math.Min(message.Length, Console.WindowWidth)));
+            WriteProgress($"Copy {fi.FullName}");
 
             fi.CopyTo(Path.Combine(targetPath, fi.Name));
         }
@@ -186,9 +182,7 @@ internal class IOService
                     fi.Directory?.Create();
                 }
 
-                ClearCurrentConsoleLine();
-                var message = $"{(int)(counter * 100.0 / entriesLength)}% {counter}/{entriesLength} Extract {entry.FullName}";
-                Console.Write(message.Substring(0, Math.Min(message.Length, Console.WindowWidth)));
+                WriteProgress($"{(int)(counter * 100.0 / entriesLength)}% {counter}/{entriesLength} Extract {entry.FullName}");
 
                 entry.ExtractToFile($"{targetPath}/{entry.FullName.Substring(relativeSourcePath.Length)}");
             }
@@ -219,9 +213,7 @@ internal class IOService
         {
             counter++;
 
-            ClearCurrentConsoleLine();
-            var message = $"Extract {entry.FullName}";
-            Console.Write(message.Substring(0, Math.Min(message.Length, Console.WindowWidth)));
+            WriteProgress($"Extract {entry.FullName}");
 
             entry.ExtractToFile(Path.Combine(targetDirectory.FullName, entry.Name));
         }
@@ -232,8 +224,27 @@ internal class IOService
 
     #region Helper
 
+    // Progress overwrites the current line; with redirected output (file, pipe, scheduled task)
+    // there is no console window, so each message is written as a plain line.
+    private void WriteProgress(string message)
+    {
+        if (Console.IsOutputRedirected)
+        {
+            Console.WriteLine(message);
+            return;
+        }
+
+        ClearCurrentConsoleLine();
+        Console.Write(message.Substring(0, Math.Min(message.Length, Console.WindowWidth)));
+    }
+
     private void ClearCurrentConsoleLine()
     {
+        if (Console.IsOutputRedirected)
+        {
+            return;
+        }
+
         int currentLineCursor = Console.CursorTop;
         Console.SetCursorPosition(0, Console.CursorTop);
         Console.Write(new string(' ', Console.WindowWidth));

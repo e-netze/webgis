@@ -19,4 +19,5 @@ which projects and classes are involved, flow diagrams, design decisions and pit
 | [Expressions & AutoValues](expressions-autovalues.md) | API / Editing / CMS | Expression language (parser, syntax detection), Editing AutoValues, table column expressions. |
 | [Logging & Observability](logging-observability.md) | API / CMS / Portal | Logging backends and fan-out, DB batch logging, OpenTelemetry, Serilog. |
 | [Query Results](query-results.md) | API / Viewer | Query results end-to-end: QueryEngine, DTO metadata, result table/list paging, export. |
+| [Rotating Security Keys](rotating-security-keys.md) | Security / All | Replaceable keys (`keys.rotation.config`) for short-lived crypto, persistent purposes stay on the default key; reload endpoints, `webgis.deploy` commands. |
 | [Security Report](security-report.md) | API / Portal | Admin page rating security-relevant keys of API, portal and further instances (encrypted data endpoint), grouped, per installation profile; access control, rules. |
