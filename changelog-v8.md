@@ -10,6 +10,20 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
+- Security: Rotating security keys for short-lived encrypted/signed values (cookies, access tokens
+  (JWT), encrypted parameters) via an optional `keys.rotation.config` next to `keys.config`.
+  - Keys have the status `accepted` (only decrypt) or `active` (encrypt). Without the file, or with
+    only accepted keys, the default key (`keys.config`) still encrypts (no breaking change); with an
+    active key the default key is no longer accepted for these purposes.
+  - Persistently stored values (`CustomServiceConnection`, `PortalContentImage`,
+    `VisFilterSignature`, `DynamicContentSignature`) keep using the default key.
+  - Reload without restart: API `/cache/reloadkeys`, Portal `/cache/reloadkeys?reloadApi=true`
+    (secure-endpoint credentials required), CMS `/admin/reloadkeys`; propagated to other instances
+    via message queue. Key fingerprint `rk_hash` in `/instance/info`, the Portal info page shows
+    whether Portal and API keys match. An invalid file prevents the application from starting.
+  - `webgis.deploy`: new commands `--keys-rotation-create|add|activate|remove|list|copy`
+    (`--active`, `--force`, `--target`); the file is copied with every deployment.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#hardening-rotation-keys)
 
 ## Unreleased
 

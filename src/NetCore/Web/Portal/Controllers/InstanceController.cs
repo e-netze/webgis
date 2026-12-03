@@ -34,6 +34,7 @@ public class InstanceController : PortalBaseController
     private readonly CryptoServiceOptions _cryptoServiceOptions;
     private readonly JwtAccessTokenService _tokenService;
     private readonly SecurityOptions _securityOptions;
+    private readonly IRotatingKeyRing _keyRing;
 
     public InstanceController(ILogger<InstanceController> logger,
                               UrlHelperService urlHelper,
@@ -45,9 +46,11 @@ public class InstanceController : PortalBaseController
                               IOptions<CryptoServiceOptions> cryptoServiceOptions,
                               JwtAccessTokenService tokenService,
                               IOptions<SecurityOptions> securityOptions,
+                              IRotatingKeyRing keyRing,
                               IEnumerable<ICustomPortalSecurityService> customSecurity = null)
         : base(logger, urlHelper, appSecurityConfig, customSecurity, crypto)
     {
+        _keyRing = keyRing;
         _logger = logger;
         _urlHelper = urlHelper;
         _config = config;
@@ -72,7 +75,8 @@ public class InstanceController : PortalBaseController
             ApiInfo = await _webgisApiService.GetApiInfo(Request),
             CacheType = _keyValueCache.KeyValueCacheType?.ToString() ?? "not available",
             CacheAsideType = _keyValueCache.KeyValueCacheAsideType?.ToString() ?? "not available",
-            CryptoCompatibilityHash = _cryptoServiceOptions.GenerateHashCode()
+            CryptoCompatibilityHash = _cryptoServiceOptions.GenerateHashCode(),
+            RotationKeysHash = _keyRing.Current.Fingerprint
         };
 
         if (!string.IsNullOrEmpty(token)

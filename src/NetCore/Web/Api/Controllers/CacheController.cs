@@ -39,6 +39,7 @@ public class CacheController : ApiBaseController
     private readonly ICryptoService _cryptoService;
     private readonly IEnumerable<ICacheClearableService> _cacheClearableServices;
     private readonly SecurityOptions _securityOptions;
+    private readonly IRotatingKeyRing _keyRing;
 
     public CacheController(ILogger<CacheController> logger,
                            ConfigurationService config,
@@ -50,9 +51,11 @@ public class CacheController : ApiBaseController
                            IHttpService http,
                            IOptions<SecurityOptions> securityOptions,
                            IEnumerable<ICacheClearableService> cacheClearableServices,
+                           IRotatingKeyRing keyRing,
                            IEnumerable<ICustomApiService> customServices = null)
         : base(logger, urlHelper, http, customServices)
     {
+        _keyRing = keyRing;
         _logger = logger;
         _config = config;
         _clearCache = clearCache;
@@ -197,6 +200,29 @@ public class CacheController : ApiBaseController
         _clearCache.OgcClearCache();
 
         return JsonViewSuccess(true);
+    }
+
+    [EndpointAuthorization(
+        AuthorizationType = EndpointAuthorizationType.UrlPassword | EndpointAuthorizationType.Basic | EndpointAuthorizationType.BearerToken
+        )]
+    async public Task<IActionResult> ReloadKeys()
+    {
+        try
+        {
+            var keySet = _keyRing.Reload();
+            await _messageQueue.EnqueueAsync(
+                ApiGlobals.MessageQueuePrefix,
+                new string[] { "reloadkeys:" },
+                includeOwnQueue: false);
+
+            return await JsonObject(new { success = true, rk_hash = keySet.Fingerprint });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Reloading rotation keys failed");
+
+            return await JsonObject(new { success = false, exception = ex.Message, rk_hash = _keyRing.Current.Fingerprint });
+        }
     }
 
     [EndpointAuthorization(

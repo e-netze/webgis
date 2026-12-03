@@ -36,6 +36,11 @@ public class CryptoServiceOptions
 
     public byte[] HashBytesSalt { get; private set; }
 
+    /// <summary>
+    /// Directory of the loaded keys.config (also the location of keys.rotation.config). Null, if not loaded from a file.
+    /// </summary>
+    public string KeysDirectory { get; private set; }
+
     public string GetCustomPassword(int index)
     {
         if (!_customPasswords.ContainsKey(index))
@@ -169,6 +174,7 @@ public class CryptoServiceOptions
                     continue;
                 }
 
+                this.KeysDirectory = fi.Directory.FullName;
                 this.Saltsize = keysModel != null && keysModel.Saltsize > 0 ? keysModel.Saltsize : this.Saltsize;
                 this.Iterations = keysModel != null && keysModel.Iterations > 0 ? keysModel.Iterations : this.Iterations;
                 this.DefaultPassword = keysModel?.DefaultPassword ?? this.DefaultPassword;

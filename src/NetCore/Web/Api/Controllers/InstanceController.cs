@@ -7,6 +7,7 @@ using Api.Core.AppCode.Services;
 using E.Standard.Api.App.Services;
 using E.Standard.Api.App.Services.Cache;
 using E.Standard.Custom.Core.Abstractions;
+using E.Standard.Security.Cryptography.Abstractions;
 using E.Standard.Security.Cryptography.Services;
 using E.Standard.Web.Abstractions;
 using E.Standard.WebGIS.Core;
@@ -33,6 +34,7 @@ public class InstanceController : ApiBaseController
     private readonly IGeoServicePerformanceLogger _geoServicePerformanceLogger;
     private readonly IUsagePerformanceLogger _usagePerformanceLogger;
     private readonly IRequestContext _requestContext;
+    private readonly IRotatingKeyRing _keyRing;
 
     public InstanceController(ILogger<InstanceController> logger,
                               UrlHelperService urlHelper,
@@ -46,9 +48,11 @@ public class InstanceController : ApiBaseController
                               IGeoServicePerformanceLogger geoServicePerformanceLogger,
                               IUsagePerformanceLogger usagePerformanceLogger,
                               IRequestContext requestContext,
+                              IRotatingKeyRing keyRing,
                               IEnumerable<ICustomApiService> customServices = null)
         : base(logger, urlHelper, http, customServices)
     {
+        _keyRing = keyRing;
         _logger = logger;
         _cache = cache;
         _apiConfig = apiConfig;
@@ -77,7 +81,8 @@ public class InstanceController : ApiBaseController
         {
             JsVersion = _apiJs.GetJsVersion(),
             Cache = _cache.CacheInfo,
-            CryptoCompatibilityHash = _cryptoServiceOptions.GenerateHashCode()
+            CryptoCompatibilityHash = _cryptoServiceOptions.GenerateHashCode(),
+            RotationKeysHash = _keyRing.Current.Fingerprint
         };
 
         if (Request.Query["f"] == "json" || Request.Query["f"] == "pjson")

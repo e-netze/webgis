@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 using E.Standard.Extensions.Text;
+using E.Standard.Security.Cryptography.Abstractions;
 
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -18,11 +20,17 @@ public class JwtAccessTokenService
     private SymmetricSecurityKey _key;
     private TokenValidationParameters _validationParameters;
 
+    private readonly IRotatingKeyRing _keyRing;
+    private readonly byte[] _hkdfSalt;
+    private RotatingSigningKeys _rotatingKeys;
+
     private JwtAccessTokenService() { }
-    public JwtAccessTokenService(IOptions<CryptoServiceOptions> options)
+    public JwtAccessTokenService(IOptions<CryptoServiceOptions> options, IRotatingKeyRing keyRing = null)
     {
         var cryptoOptions = options.Value;
 
+        _keyRing = keyRing;
+        _hkdfSalt = cryptoOptions.HashBytesSalt;
         _key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(cryptoOptions.DefaultPassword));
         _validationParameters = new TokenValidationParameters
         {
@@ -36,15 +44,38 @@ public class JwtAccessTokenService
             ClockSkew = TimeSpan.Zero,
 
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = _key,
+            IssuerSigningKeyResolver = (token, securityToken, kid, parameters) => SigningKeys(),
         };
     }
 
     public const string PortalLoginAudience = "webgis-portal-login";
 
+    // [0] signs new tokens, all are accepted for validation (see RotatingKeySet)
+    private IReadOnlyList<SecurityKey> SigningKeys()
+    {
+        var keySet = _keyRing?.Current;
+        if (keySet is null || keySet.Keys.Count == 0)
+        {
+            return [_key];
+        }
+
+        var rotatingKeys = _rotatingKeys;
+        if (!ReferenceEquals(rotatingKeys?.KeySet, keySet))
+        {
+            rotatingKeys = _rotatingKeys = new RotatingSigningKeys(
+                keySet,
+                keySet.Candidates<SecurityKey>(_key, ikm => new SymmetricSecurityKey(
+                    HKDF.DeriveKey(HashAlgorithmName.SHA256, ikm, 32, _hkdfSalt, Encoding.UTF8.GetBytes("webgis-jwt")))));
+        }
+
+        return rotatingKeys.Keys;
+    }
+
+    private record RotatingSigningKeys(RotatingKeySet KeySet, IReadOnlyList<SecurityKey> Keys);
+
     public string GenerateToken(string userName, int lifeTimeMinutes, string audience = null)
     {
-        var credentials = new SigningCredentials(_key, SecurityAlgorithms.HmacSha256);
+        var credentials = new SigningCredentials(SigningKeys()[0], SecurityAlgorithms.HmacSha256);
 
         List<Claim> claims = new List<Claim>()
         {

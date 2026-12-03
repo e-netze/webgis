@@ -182,8 +182,19 @@ class ConsoleService
         Console.WriteLine("  -api,     --deploy-api      Deploy WebGIS API");
         Console.WriteLine("            --portable        Only list/use portable (self-contained) ZIPs, skip GitHub download");
         Console.WriteLine();
+        Console.WriteLine("Rotation keys (keys.rotation.config in the deploy repository, copied on every deployment):");
+        Console.WriteLine("  --keys-rotation-create [--active] [--force]  Create a new file with one key (accepted or active)");
+        Console.WriteLine("                                               --force replaces all existing keys (emergency)");
+        Console.WriteLine("  --keys-rotation-add                          Add a new accepted key");
+        Console.WriteLine("  --keys-rotation-activate <id>                Make the key active (all others become accepted)");
+        Console.WriteLine("  --keys-rotation-remove <id>                  Remove an accepted key");
+        Console.WriteLine("  --keys-rotation-list                         List key ids, status and creation date");
+        Console.WriteLine("  --keys-rotation-copy                         Copy the file to --target");
+        Console.WriteLine("  --target <path>                              Also copy the file to this keys directory");
+        Console.WriteLine();
         Console.WriteLine("Examples:");
         Console.WriteLine("  webgis.deploy -p production -v latest --download-latest --deploy-cms --deploy-portal --deploy-api");
+        Console.WriteLine("  webgis.deploy --keys-rotation-add --target \\\\server\\webgis-repository\\security\\keys");
 
     }
 }

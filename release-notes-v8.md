@@ -11,6 +11,13 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 
 ### Upgrade notes
 
+### New
+
+- Optional rotating security keys (`keys.rotation.config`, managed with the new `webgis.deploy --keys-rotation-*` commands) for cookies, tokens and other short-lived values, reloadable without restart via `/cache/reloadkeys`; without the file nothing changes.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#hardening-rotation-keys)
+
+### Fixed
+
 ## 8.26.4903
 
 ### Upgrade notes

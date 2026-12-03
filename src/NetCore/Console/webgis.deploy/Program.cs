@@ -34,6 +34,12 @@ bool deployCms = false,
      deployApi = false,
      portable = false;
 
+string keysRotationCommand = String.Empty,
+       keysRotationKeyId = String.Empty,
+       keysRotationTarget = String.Empty;
+bool keysRotationActive = false,
+     keysRotationForce = false;
+
 var consoleService = new ConsoleService();
 
 try
@@ -78,12 +84,70 @@ try
                 case "--portable":
                     portable = true;
                     break;
+                case "--keys-rotation-create":
+                case "--keys-rotation-add":
+                case "--keys-rotation-list":
+                case "--keys-rotation-copy":
+                    keysRotationCommand = args[i];
+                    break;
+                case "--keys-rotation-activate":
+                case "--keys-rotation-remove":
+                    keysRotationCommand = args[i];
+                    keysRotationKeyId = args[i + 1];
+                    break;
+                case "--active":
+                    keysRotationActive = true;
+                    break;
+                case "--force":
+                    keysRotationForce = true;
+                    break;
+                case "--target":
+                    keysRotationTarget = args[i + 1];
+                    break;
             }
         }
     }
 
     var ioService = new IOService();
     var repoService = new DeployRepositoryService(ioService, workDirectory);
+
+    if (!String.IsNullOrEmpty(keysRotationCommand))
+    {
+        var rotationKeysService = new RotationKeysService(repoService);
+
+        switch (keysRotationCommand)
+        {
+            case "--keys-rotation-create":
+                rotationKeysService.Create(keysRotationActive, keysRotationForce);
+                break;
+            case "--keys-rotation-add":
+                rotationKeysService.Add();
+                break;
+            case "--keys-rotation-activate":
+                rotationKeysService.Activate(keysRotationKeyId);
+                break;
+            case "--keys-rotation-remove":
+                rotationKeysService.Remove(keysRotationKeyId);
+                break;
+            case "--keys-rotation-list":
+                rotationKeysService.List();
+                break;
+            case "--keys-rotation-copy":
+                if (String.IsNullOrEmpty(keysRotationTarget))
+                {
+                    throw new Exception("--keys-rotation-copy requires --target <path>");
+                }
+                break;
+        }
+
+        if (!String.IsNullOrEmpty(keysRotationTarget))
+        {
+            rotationKeysService.CopyTo(keysRotationTarget);
+        }
+
+        return 0;
+    }
+
     var versionService = new DeployVersionService(repoService, ioService, portable);
     var cssService = new CssService(repoService);
     var securityService = new SecurityService(repoService);
@@ -242,6 +306,7 @@ try
 
     Console.WriteLine("Append keys.config");
     securityService.CopyKeysConfigTo(Path.Combine(deployVersionModel.RepositoryPath, "security", "keys"));
+    new RotationKeysService(repoService).CopyTo(Path.Combine(deployVersionModel.RepositoryPath, "security", "keys"));
 
     Console.WriteLine("Overrides");
     if (deployApi)

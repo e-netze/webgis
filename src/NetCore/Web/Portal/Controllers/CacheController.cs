@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
 using E.Standard.Configuration.Services;
@@ -36,6 +38,7 @@ public class CacheController : PortalBaseController
     private readonly WebgisApiService _api;
     private readonly JwtAccessTokenService _tokenService;
     private readonly SecurityOptions _securityOptions;
+    private readonly IRotatingKeyRing _keyRing;
 
     public CacheController(ILogger<CacheController> logger,
                            ConfigurationService config,
@@ -48,9 +51,11 @@ public class CacheController : PortalBaseController
                            JwtAccessTokenService tokenService,
                            IOptions<SecurityOptions> securityOptions,
                            IOptions<ApplicationSecurityConfig> appSecurityConfig,
+                           IRotatingKeyRing keyRing,
                            IEnumerable<ICustomPortalSecurityService> customSecurity = null)
         : base(logger, urlHelper, appSecurityConfig, customSecurity, crypto)
     {
+        _keyRing = keyRing;
         _logger = logger;
         _config = config;
         _urlHelper = urlHelper;
@@ -129,6 +134,60 @@ public class CacheController : PortalBaseController
 
             cmsRoles = _cache.AllCmsRoles
         });
+    }
+
+    public class ReloadKeysResult
+    {
+        [Newtonsoft.Json.JsonProperty("success")]
+        [JsonPropertyName("success")]
+        public bool Success { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("exception", NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        [JsonPropertyName("exception")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string Exception { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("rk_hash")]
+        [JsonPropertyName("rk_hash")]
+        public string RotationKeysHash { get; set; }
+    }
+
+    [EndpointAuthorization(
+            AuthorizationType = EndpointAuthorizationType.UrlPassword | EndpointAuthorizationType.Basic | EndpointAuthorizationType.BearerToken
+        )]
+    async public Task<IActionResult> ReloadKeys(bool reloadApi = false)
+    {
+        try
+        {
+            string apiResult = null;
+            if (reloadApi == true)
+            {
+                // call the API before reloading: the token is signed with the keys the API currently knows
+                string apiUrl = _urlHelper.ApiInternalUrl(this.Request);
+                apiResult = await _http.GetStringAsync(
+                    $"{apiUrl}/cache/reloadkeys?token={_tokenService.GenerateToken(_securityOptions.EndpointAuthorizationBearerUsername, 1)}",
+                    encoding: Encoding.UTF8);
+            }
+
+            var keySet = _keyRing.Reload();
+            await _messageQueue.EnqueueAsync(
+                PortalGlobals.MessageQueuePrefix,
+                new string[] { "reloadkeys:" },
+                includeOwnQueue: false);
+
+            return JsonObject(new
+            {
+                success = true,
+                rk_hash = keySet.Fingerprint,
+                api = apiResult is null ? null : JsonSerializer.Deserialize<ReloadKeysResult>(apiResult)
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Reloading rotation keys failed");
+
+            return JsonObject(new { success = false, exception = ex.Message, rk_hash = _keyRing.Current.Fingerprint });
+        }
     }
 
     [EndpointAuthorization(

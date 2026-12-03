@@ -51,6 +51,14 @@ public class PortalInfoDTO
     [System.Text.Json.Serialization.JsonPropertyName("c_is_compabile")]
     public bool CryptoIsCompatible => this.CryptoCompatibilityHash == this.ApiInfo?.CryptoCompatibilityHash;
 
+    [JsonProperty(PropertyName = "rk_hash")]
+    [System.Text.Json.Serialization.JsonPropertyName("rk_hash")]
+    public string RotationKeysHash { get; set; }
+
+    [JsonProperty(PropertyName = "rk_is_compatible")]
+    [System.Text.Json.Serialization.JsonPropertyName("rk_is_compatible")]
+    public bool RotationKeysAreCompatible => (this.RotationKeysHash ?? "") == (this.ApiInfo?.RotationKeysHash ?? "");
+
     [JsonProperty(PropertyName = "headers", NullValueHandling = NullValueHandling.Ignore)]
     [System.Text.Json.Serialization.JsonPropertyName("headers")]
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
