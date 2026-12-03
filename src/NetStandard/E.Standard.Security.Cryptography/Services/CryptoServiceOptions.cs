@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 using E.Standard.Json;
@@ -35,6 +36,11 @@ public class CryptoServiceOptions
     public string CookiePassword { get; private set; }
 
     public byte[] HashBytesSalt { get; private set; }
+
+    /// <summary>
+    /// Directory of the loaded keys.config (also the location of keys.rotation.config). Null, if not loaded from a file.
+    /// </summary>
+    public string KeysDirectory { get; private set; }
 
     public string GetCustomPassword(int index)
     {
@@ -104,21 +110,31 @@ public class CryptoServiceOptions
 
         if (!_sealed && sharedKeysPaths != null)
         {
+            // The first path with an existing keys.config wins (the configured shared path comes first).
+            // If none exists, a new keys.config is created in the first path.
+            sharedKeysPaths = sharedKeysPaths.Where(p => !String.IsNullOrWhiteSpace(p)).ToArray();
+
+            var candidates = sharedKeysPaths.Select(p => new FileInfo(Path.Combine(p, "keys.config"))).ToArray();
+            foreach (var candidate in candidates)
+            {
+                Console.WriteLine($"{candidate.FullName} exists: {candidate.Exists}");
+            }
+
+            var existing = candidates.FirstOrDefault(c => c.Exists);
+
             for (int i = 0; i < sharedKeysPaths.Length; i++)
             {
-                var sharedKeysPath = sharedKeysPaths[i];
-
-                var fi = new FileInfo(Path.Combine(sharedKeysPath, "keys.config"));
-
-                Console.WriteLine($"{fi.FullName} exists: {fi.Exists}");
+                var fi = candidates[i];
 
                 KeysModel keysModel = null;
-                if (fi.Exists)
+                if (fi.Exists && fi == existing)
                 {
                     Console.WriteLine($"Load security keys from {fi.FullName}");
                     keysModel = JSerializer.Deserialize<KeysModel>(CryptoImpl.PseudoDecryptString(File.ReadAllText(fi.FullName)));
+
+                    WarnIfOtherKeysConfigDiffers(fi, candidates);
                 }
-                else if (i == sharedKeysPaths.Length - 1) // last
+                else if (existing is null && i == 0) // none found => create in the first (preferred) path
                 {
                     keysModel = new KeysModel()
                     {
@@ -169,6 +185,7 @@ public class CryptoServiceOptions
                     continue;
                 }
 
+                this.KeysDirectory = fi.Directory.FullName;
                 this.Saltsize = keysModel != null && keysModel.Saltsize > 0 ? keysModel.Saltsize : this.Saltsize;
                 this.Iterations = keysModel != null && keysModel.Iterations > 0 ? keysModel.Iterations : this.Iterations;
                 this.DefaultPassword = keysModel?.DefaultPassword ?? this.DefaultPassword;
@@ -205,7 +222,28 @@ public class CryptoServiceOptions
                 }
 
                 this.Seal();
+                break;
             }
+        }
+    }
+
+    private static void WarnIfOtherKeysConfigDiffers(FileInfo loaded, IEnumerable<FileInfo> candidates)
+    {
+        try
+        {
+            var loadedContent = CryptoImpl.PseudoDecryptString(File.ReadAllText(loaded.FullName));
+
+            foreach (var other in candidates.Where(c => c.Exists && c.FullName != loaded.FullName))
+            {
+                if (CryptoImpl.PseudoDecryptString(File.ReadAllText(other.FullName)) != loadedContent)
+                {
+                    Console.WriteLine($"Warning: {other.FullName} differs from {loaded.FullName} and is ignored. Only one keys.config should exist.");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Warning: Can't compare keys.config files - {ex.Message}");
         }
     }
 

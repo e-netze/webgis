@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Xml;
 
+using E.Standard.Security.Cryptography.Abstractions;
 using E.Standard.Security.Cryptography.Services;
 
 namespace E.Standard.Security.Cryptography;
@@ -13,10 +14,12 @@ namespace E.Standard.Security.Cryptography;
 public partial class CryptoImpl
 {
     private readonly CryptoServiceOptions _options;
+    private readonly IRotatingKeyRing _keyRing;
 
-    public CryptoImpl(CryptoServiceOptions options)
+    public CryptoImpl(CryptoServiceOptions options, IRotatingKeyRing keyRing = null)
     {
         _options = options;
+        _keyRing = keyRing;
     }
 
     #region AES Base
@@ -245,7 +248,7 @@ public partial class CryptoImpl
     {
         var payload = Encoding.UTF8.GetBytes(input);
 
-        return $"{Convert.ToHexString(payload)}.{Convert.ToHexString(ComputeSignature(payload, purpose))}";
+        return $"{Convert.ToHexString(payload)}.{Convert.ToHexString(ComputeSignature(KeyMaterials(purpose)[0], payload, purpose))}";
     }
 
     public bool TryVerifyText(string signedInput, string purpose, out string text)
@@ -263,7 +266,7 @@ public partial class CryptoImpl
             var payload = Convert.FromHexString(parts[0]);
             var signature = Convert.FromHexString(parts[1]);
 
-            if (!CryptographicOperations.FixedTimeEquals(ComputeSignature(payload, purpose), signature))
+            if (!KeyMaterials(purpose).Any(ikm => CryptographicOperations.FixedTimeEquals(ComputeSignature(ikm, payload, purpose), signature)))
             {
                 return false;
             }
@@ -277,18 +280,33 @@ public partial class CryptoImpl
         }
     }
 
-    private byte[] DeriveKey(string info)
+    private byte[] DeriveKey(byte[] ikm, string info)
     {
         return HKDF.DeriveKey(HashAlgorithmName.SHA256,
-                              Encoding.UTF8.GetBytes(_options.DefaultPassword),
+                              ikm,
                               32,
                               _options.HashBytesSalt,
                               Encoding.UTF8.GetBytes(info));
     }
 
-    private byte[] ComputeSignature(byte[] payload, string purpose)
+    // Input key materials for a purpose: [0] encrypts/signs, all are accepted to decrypt/verify.
+    // Persistent purposes (and instances without keys.rotation.config) always use the default key.
+    private IReadOnlyList<byte[]> KeyMaterials(string purpose)
     {
-        return HMACSHA256.HashData(DeriveKey($"webgis-sign:{purpose}"), payload);
+        var defaultIkm = Encoding.UTF8.GetBytes(_options.DefaultPassword);
+        var keySet = _keyRing?.Current;
+
+        if (keySet is null || keySet.Keys.Count == 0 || !RotatingCryptoPurposes.IsRotating(purpose))
+        {
+            return [defaultIkm];
+        }
+
+        return keySet.Candidates(defaultIkm, key => key);
+    }
+
+    private byte[] ComputeSignature(byte[] ikm, byte[] payload, string purpose)
+    {
+        return HMACSHA256.HashData(DeriveKey(ikm, $"webgis-sign:{purpose}"), payload);
     }
 
     #endregion
@@ -312,18 +330,19 @@ public partial class CryptoImpl
     {
         var plain = Encoding.UTF8.GetBytes(input);
         var result = new byte[GcmNonceSize + GcmTagSize + plain.Length];
+        var ikm = KeyMaterials(purpose)[0];
 
         var nonce = result.AsSpan(0, GcmNonceSize);
         if (deterministic)
         {
-            HMACSHA256.HashData(DeriveKey($"webgis-aead-siv:{purpose}"), plain).AsSpan(0, GcmNonceSize).CopyTo(nonce);
+            HMACSHA256.HashData(DeriveKey(ikm, $"webgis-aead-siv:{purpose}"), plain).AsSpan(0, GcmNonceSize).CopyTo(nonce);
         }
         else
         {
             RandomNumberGenerator.Fill(nonce);
         }
 
-        using var gcm = new AesGcm(DeriveKey($"webgis-aead:{purpose}"), GcmTagSize);
+        using var gcm = new AesGcm(DeriveKey(ikm, $"webgis-aead:{purpose}"), GcmTagSize);
         gcm.Encrypt(nonce,
                     plain,
                     result.AsSpan(GcmNonceSize + GcmTagSize),
@@ -347,15 +366,25 @@ public partial class CryptoImpl
 
             var plain = new byte[data.Length - GcmNonceSize - GcmTagSize];
 
-            using var gcm = new AesGcm(DeriveKey($"webgis-aead:{purpose}"), GcmTagSize);
-            gcm.Decrypt(data.AsSpan(0, GcmNonceSize),
-                        data.AsSpan(GcmNonceSize + GcmTagSize),
-                        data.AsSpan(GcmNonceSize, GcmTagSize),
-                        plain,
-                        Encoding.UTF8.GetBytes(purpose));
+            // AES-GCM authenticates: a wrong key fails with a CryptographicException, so trying all accepted keys is safe
+            foreach (var ikm in KeyMaterials(purpose))
+            {
+                try
+                {
+                    using var gcm = new AesGcm(DeriveKey(ikm, $"webgis-aead:{purpose}"), GcmTagSize);
+                    gcm.Decrypt(data.AsSpan(0, GcmNonceSize),
+                                data.AsSpan(GcmNonceSize + GcmTagSize),
+                                data.AsSpan(GcmNonceSize, GcmTagSize),
+                                plain,
+                                Encoding.UTF8.GetBytes(purpose));
 
-            text = Encoding.UTF8.GetString(plain);
-            return true;
+                    text = Encoding.UTF8.GetString(plain);
+                    return true;
+                }
+                catch (CryptographicException) { }
+            }
+
+            return false;
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException or ArgumentException)
         {

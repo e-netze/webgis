@@ -26,6 +26,7 @@ which projects and classes are involved, flow diagrams, design decisions and pit
 | [Query Builder & Value Suggestions](querybuilder.md) | API / Viewer | Query Builder field types/operators, live value suggestions (autocomplete, number list, date picker), filters on distinct queries. |
 | [Query Result Restriction & Statistics](query-result-restriction.md) | API / GeoServices / Viewer | Restrict query results with the Query Builder (encrypted query token), server-side field statistics (ArcGIS outStatistics) with ranks, restrict by value and CSV. |
 | [Query Results](query-results.md) | API / Viewer | Query results end-to-end: QueryEngine, DTO metadata, result table/list paging, export. |
+| [Rotating Security Keys](rotating-security-keys.md) | Security / All | Replaceable keys (`keys.rotation.config`) for short-lived crypto, persistent purposes stay on the default key; reload endpoints, `webgis.deploy` commands. |
 | [Security Report](security-report.md) | API / Portal | Admin page rating security-relevant keys of API, portal and further instances (encrypted data endpoint), grouped, per installation profile; access control, rules. |
 | [Sketch Geometry Types](sketch-geometry-types.md) | Viewer | `webgis.sketch` facade with stable API, geometry-type registry and one file per type (point, polyline, polygon, ...). |
 | [TOC Context Menu & Properties](toc-context-menu.md) | Viewer / Portal | TOC item/group context menu (provider list, hover submenus), Query Builder per layer, properties dialog. |

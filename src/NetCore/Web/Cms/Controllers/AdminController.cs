@@ -37,6 +37,20 @@ public class AdminController : ApplicationSecurityController
         return View();
     }
 
+    public IActionResult ReloadKeys([FromServices] IRotatingKeyRing keyRing)
+    {
+        try
+        {
+            var keySet = keyRing.Reload();
+
+            return Json(new { success = true, rk_hash = keySet.Fingerprint });
+        }
+        catch (Exception ex)
+        {
+            return Json(new { success = false, exception = ex.Message, rk_hash = keyRing.Current.Fingerprint });
+        }
+    }
+
     #region CreateLogin
 
     [HttpGet]

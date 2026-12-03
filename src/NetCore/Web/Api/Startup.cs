@@ -364,7 +364,7 @@ public class Startup
                 }
 
                 config.LoadOrCreate(
-                        this.Configuration[ApiConfigKeys.SharedCryptoKeysPath].AppendToDefaultConfigPaths().ToArray(),
+                        this.Configuration[ApiConfigKeys.SharedCryptoKeysPath].PrependToDefaultConfigPaths().ToArray(),
                         typeof(CustomPasswords),
                         customLegacyPasswords: legacyKeys,
                         customLegacySalt:

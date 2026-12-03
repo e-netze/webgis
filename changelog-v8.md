@@ -1,4 +1,4 @@
-# Change Log - WebGIS V8
+﻿# Change Log - WebGIS V8
 
 All notable changes to WebGIS V8 are documented in this file.
 A compact, admin-oriented summary is available in [release-notes-v8.md](release-notes-v8.md).
@@ -9,6 +9,39 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## Unreleased
 
 ### Added
+
+- Security: Rotating security keys for short-lived encrypted/signed values (cookies, access tokens
+  (JWT), encrypted parameters) via an optional `keys.rotation.config` next to `keys.config`.
+  - Keys have the status `accepted` (only decrypt) or `active` (encrypt). Without the file, or with
+    only accepted keys, the default key (`keys.config`) still encrypts (no breaking change); with an
+    active key the default key is no longer accepted for these purposes.
+  - Persistently stored values (`CustomServiceConnection`, `PortalContentImage`,
+    `VisFilterSignature`, `DynamicContentSignature`) keep using the default key.
+  - Reload without restart: API `/cache/reloadkeys`, Portal `/cache/reloadkeys?reloadApi=true`
+    (secure-endpoint credentials required), CMS `/admin/reloadkeys`; propagated to other instances
+    via message queue. Key fingerprint `rk_hash` in `/instance/info`, the Portal info page shows
+    whether Portal and API keys match. An invalid or corrupt file prevents the application from
+    starting with an error message naming `keys.rotation.config`.
+  - `webgis.deploy`: new commands `--keys-rotation-create|add|activate|remove|list|copy`
+    (`--active`, `--force`, `--target`); the file is copied with every deployment.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#hardening-rotation-keys)
+  [Docs: step-by-step guide](https://docs.webgiscloud.com/en/webgis/annex/rotating-keys.html#annex-rotating-keys)
+  [Architecture](docs/architecture/rotating-security-keys.md)
+
+### Fixed
+
+- `webgis.deploy`: No longer crashes with "invalid handle" (`Console.WindowWidth`) when the output is
+  redirected (file, pipe, scheduled task, CI).
+- Security: `keys.config` is now loaded only from the first existing location: the shared
+  keys path configured in `api.config`, `portal.config` or `cms.config` first, then
+  `<app>/_config` (Windows). Previously both were applied (default password/salt from the shared path,
+  custom passwords from `_config`), and a new random `keys.config` was created in the shared path if
+  only `_config` existed. A warning is logged at startup if a further, differing `keys.config` exists.
+  `AppendToDefaultConfigPaths` was renamed to `PrependToDefaultConfigPaths`.
+
+## Unreleased
+
+### 8.26.4903
 
 - Security (Subscriber login): Hardened the forms login `/Subscribers/Login` (map authors and admins),
   which can now be reachable from the internet.
@@ -91,6 +124,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - The MapBuilder for a subscriber client is opened via the new API action `Subscribers/OpenMapBuilder`
     (clients page); old/bookmarked MapBuilder links with a `clientid` parameter no longer work.
   - API and Portal must be updated together.
+  - Unified access check `PortalBaseController.VerifyBuilderAccess`: requests without portal id are rejected,
+    a `clientid` must be signed, `~/mapbuilder` / `~/appbuilder` (no portal) is only allowed with a signed
+    `clientid`, and a portal id still requires a map author of the portal page.
 - Security (Storage): Disabled the legacy HTTP storage (API -> API via `/storage/...`), which
   derived the user identity from client-supplied, only encrypted (not authenticated) parameters and
   allowed anonymous writes. **!! Breaking Change !!**

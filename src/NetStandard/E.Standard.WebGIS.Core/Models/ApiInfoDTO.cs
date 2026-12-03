@@ -44,6 +44,10 @@ public class ApiInfoDTO
     [System.Text.Json.Serialization.JsonPropertyName("cc_hash")]
     public string CryptoCompatibilityHash { get; set; }
 
+    [JsonProperty(PropertyName = "rk_hash")]
+    [System.Text.Json.Serialization.JsonPropertyName("rk_hash")]
+    public string RotationKeysHash { get; set; }
+
     #region Classes
 
     public class CacheInfo

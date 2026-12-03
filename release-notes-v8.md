@@ -1,4 +1,4 @@
-# Release Notes - WebGIS V8
+﻿# Release Notes - WebGIS V8
 
 Compact, admin-oriented summary of the changes in WebGIS V8: upgrade notes, new features and
 configuration options, and fixed issues. For the full technical details see
@@ -11,6 +11,23 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 
 ### Upgrade notes
 
+- Windows: if both `<app>/_config/keys.config` and a `keys.config` in the configured shared keys path exist and differ, now only the shared one is used (previously some passwords were taken from `_config`). Check the startup log for a `keys.config ... differs` warning and keep only one `keys.config`.
+
+### New
+
+- Optional rotating security keys (`keys.rotation.config`, managed with the new `webgis.deploy --keys-rotation-*` commands) for cookies, tokens and other short-lived values, reloadable without restart via `/cache/reloadkeys`; without the file nothing changes.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#hardening-rotation-keys)
+  [Docs: step-by-step guide](https://docs.webgiscloud.com/en/webgis/annex/rotating-keys.html#annex-rotating-keys)
+
+### Fixed
+
+- `webgis.deploy` no longer crashes when its output is redirected (e.g. automated updates via scheduled task).
+- `keys.config` is loaded only from the first existing location (shared keys path first, then `_config`); no new random `keys.config` is created anymore if only `_config` contains one.
+
+## 8.26.4903
+
+### Upgrade notes
+
 - After the update, all subscribers have to log in again once. Passwords are re-hashed (PBKDF2) at the next login, so an older API version can no longer verify them: update all instances of a load-balanced installation together, and after a rollback affected subscribers need a new password.
 - If subscribers are stored in a SQL database, run the API Setup page once to create the table for two-factor authentication; until then two-factor authentication is greyed out.
   [Docs](https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#hardening-subscriber-mfa)
@@ -20,7 +37,7 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-sessions)
 - **Breaking change:** Redirects via `/hmac?redirect=` (DataLinq with OpenID Connect/Azure AD) are only signed for the Portal and API hosts; add other hosts to `security:allowed-redirect-hosts` in `portal.config`. Old `webgis-redirect` links stop working.
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-redirects)
-- **Breaking change:** Security hardening of the MapBuilder/AppBuilder: API and Portal must be updated together, and bookmarked MapBuilder links with a `clientid` parameter stop working; open the MapBuilder from the subscriber clients page of the API instead.
+- **Breaking change:** Security hardening of the MapBuilder/AppBuilder: API and Portal must be updated together, and bookmarked MapBuilder links with a `clientid` parameter stop working; open the MapBuilder from the subscriber clients page of the API instead. Without a portal page (`~/mapbuilder`, `~/appbuilder`) the builders can only be opened from there.
 - **Breaking change:** The `/storage` endpoint of the API (HTTP storage shared between API instances) was removed for security reasons, so `storage-rootpath` in `api.config` must be a local or shared directory and no longer an `http(s)` URL.
 - **Breaking change:** User-added custom services (with user/password) in saved maps are encrypted in a new, more secure format; existing maps keep working, but maps saved with this version cannot be opened by older API versions, so update the production system before copying storage from an updated test system.
 - **Breaking change:** The login cookies of the API (subscribers) and the CMS use a new, tamper-proof format; after the update all users have to log in once again. Update all API/CMS instances of a cluster together.

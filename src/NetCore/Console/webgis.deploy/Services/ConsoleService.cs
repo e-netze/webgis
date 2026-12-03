@@ -455,12 +455,28 @@ class ConsoleService
         table.AddRow("--no-color", "Disable colors and ANSI sequences");
         table.AddRow("--verbose", "Show detailed output (files, paths, ...)");
 
+        var keysTable = new Table().Border(TableBorder.None).HideHeaders();
+        keysTable.AddColumn("option");
+        keysTable.AddColumn("description");
+
+        keysTable.AddRow(Markup.Escape("--keys-rotation-create [--active] [--force]"), "Create a new file with one key (accepted or active); --force replaces all existing keys (emergency)");
+        keysTable.AddRow("--keys-rotation-add", "Add a new accepted key");
+        keysTable.AddRow(Markup.Escape("--keys-rotation-activate <id>"), "Make the key active (all others become accepted)");
+        keysTable.AddRow(Markup.Escape("--keys-rotation-remove <id>"), "Remove an accepted key");
+        keysTable.AddRow("--keys-rotation-list", "List key ids, status and creation date");
+        keysTable.AddRow("--keys-rotation-copy", "Copy the file to --target");
+        keysTable.AddRow(Markup.Escape("--target <path>"), "Also copy the file to this keys directory");
+
         AnsiConsole.MarkupLine("[bold]usage:[/] webgis.deploy [[options]]");
         AnsiConsole.WriteLine();
         AnsiConsole.MarkupLine("[bold]Options:[/]");
         AnsiConsole.Write(table);
         AnsiConsole.WriteLine();
+        AnsiConsole.MarkupLine("[bold]Rotation keys[/] (keys.rotation.config in the deploy repository, copied on every deployment):");
+        AnsiConsole.Write(keysTable);
+        AnsiConsole.WriteLine();
         AnsiConsole.MarkupLine("[bold]Examples:[/]");
         AnsiConsole.WriteLine("  webgis.deploy -p production -v latest --download-latest --deploy-cms --deploy-portal --deploy-api");
+        AnsiConsole.WriteLine(@"  webgis.deploy --keys-rotation-add --target \\server\webgis-repository\security\keys");
     }
 }

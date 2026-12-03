@@ -15,6 +15,8 @@ static public class ServiceCollectionExtensions
         Console.WriteLine($"Adding custom service: <ICryptoService, {typeof(T)}>");
 
         services.Configure<CryptoServiceOptions>(configAction);
+        services.AddSingleton<IRotatingKeyRing, RotatingKeyRing>();
+        services.AddHostedService<RotatingKeyRingStartupCheck>();
         services.AddTransient<ICryptoService, T>();
 
         services.AddSingleton<JwtAccessTokenService>();

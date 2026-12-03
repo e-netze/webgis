@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 
 using E.Standard.Custom.Core.Abstractions;
 using E.Standard.MessageQueues.Services.Abstraction;
+using E.Standard.Security.Cryptography.Abstractions;
 
 namespace Api.Core.AppCode.Services.Worker;
 
@@ -10,11 +11,13 @@ public class MessageQueueWorkerService : IWorkerService
 {
     private readonly IMessageQueueService _messageQueue;
     private readonly CacheClearService _cacheClear;
+    private readonly IRotatingKeyRing _keyRing;
 
-    public MessageQueueWorkerService(IMessageQueueService messageQueue, CacheClearService cacheClear)
+    public MessageQueueWorkerService(IMessageQueueService messageQueue, CacheClearService cacheClear, IRotatingKeyRing keyRing)
     {
         _messageQueue = messageQueue;
         _cacheClear = cacheClear;
+        _keyRing = keyRing;
     }
 
     public int DurationSeconds => 5;
@@ -29,6 +32,18 @@ public class MessageQueueWorkerService : IWorkerService
 
                 Console.WriteLine($"MessageQueueWorkerService: ClearCache {cacheId}");
                 await _cacheClear.ClearCache(cacheId);
+            }
+            else if (message.StartsWith("reloadkeys:"))
+            {
+                Console.WriteLine("MessageQueueWorkerService: ReloadKeys");
+                try
+                {
+                    _keyRing.Reload();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"MessageQueueWorkerService: ReloadKeys failed: {ex.Message}");
+                }
             }
         }
 

@@ -10,10 +10,12 @@ namespace E.Standard.Security.Cryptography.Services;
 public class CryptoService : ICryptoService
 {
     private readonly CryptoServiceOptions _options;
+    private readonly IRotatingKeyRing _keyRing;
 
-    public CryptoService(IOptions<CryptoServiceOptions> optionsMonitor)
+    public CryptoService(IOptions<CryptoServiceOptions> optionsMonitor, IRotatingKeyRing keyRing = null)
     {
         _options = optionsMonitor.Value;
+        _keyRing = keyRing;
     }
 
     public string DecryptTextDefault(string input)
@@ -258,7 +260,7 @@ public class CryptoService : ICryptoService
         {
             if (_cryptoImpl == null)
             {
-                _cryptoImpl = new CryptoImpl(_options);
+                _cryptoImpl = new CryptoImpl(_options, _keyRing);
             }
 
             return _cryptoImpl;

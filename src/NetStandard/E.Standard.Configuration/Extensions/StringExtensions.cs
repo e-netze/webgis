@@ -6,14 +6,17 @@ namespace E.Standard.Configuration.Extensions;
 
 static public class StringExtensions
 {
-    static public IEnumerable<string> AppendToDefaultConfigPaths(this string path)
+    /// <summary>
+    /// The configured path first (preferred), then the default _config directory of the application (Windows only).
+    /// </summary>
+    static public IEnumerable<string> PrependToDefaultConfigPaths(this string path)
     {
         if (Platform.SystemInfo.IsWindows)
         {
             return new[]
             {
-                $"{Path.GetDirectoryName(Assembly.GetEntryAssembly().Location)}/_config",
-                path
+                path,
+                $"{Path.GetDirectoryName(Assembly.GetEntryAssembly().Location)}/_config"
             };
         }
 
