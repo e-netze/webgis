@@ -130,6 +130,10 @@ public class RotatingKeysTests : IDisposable
         File.WriteAllText(RotationKeysFile.FilePath(_keysDirectory),
             CryptoImpl.PseudoEncryptString("{\"Keys\":[{\"Id\":\"x\",\"Key\":\"c2hvcnQ=\",\"Status\":\"active\"}]}"));
         Assert.Throws<InvalidOperationException>(() => RotationKeysFile.Load(_keysDirectory));
+
+        File.WriteAllText(RotationKeysFile.FilePath(_keysDirectory), "enc::corrupt");
+        var ex = Assert.Throws<InvalidOperationException>(() => RotationKeysFile.Load(_keysDirectory));
+        Assert.Contains(RotationKeysFile.FileName, ex.Message);
     }
 
     [Fact]

@@ -83,7 +83,8 @@ sequenceDiagram
 | `keys.rotation.config` | Keys directory (`webgis-repository/security/keys` or `shared-crypto-keys-path`) | absent | Rotating keys; absent = previous behavior |
 | `secure-endpoint-url-password`, `secure-endpoint-basicauth-*` | `api.config` / `portal.config`, section `security` | none | Required for `/cache/reloadkeys`; without credentials the endpoint is blocked |
 
-User docs: https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#hardening-rotation-keys
+User docs: https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#hardening-rotation-keys,
+step-by-step guide for operators: https://docs.webgiscloud.com/en/webgis/annex/rotating-keys.html#annex-rotating-keys
 
 ## Design decisions
 
@@ -105,7 +106,8 @@ User docs: https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#ha
 
 - All instances that exchange encrypted data (API, Portal, CMS, other instances of the organization for CMS upload)
   need the **same** file; compare `rk_hash` via `/instance/info`.
-- An invalid file throws at startup; `Reload()` throws and keeps the old snapshot.
+- An invalid file throws at startup; `Reload()` throws and keeps the old snapshot. `RotationKeysFile.Read` wraps
+  decrypt/parse errors in an `InvalidOperationException` naming the file, so admins see what is broken.
 - A leaked `DefaultPassword` still exposes persisted values - rotation only protects short-lived ones.
 - Adding a purpose whose result is persisted requires adding it to `RotatingCryptoPurposes`, otherwise stored
   values break after the next rotation.
@@ -123,4 +125,4 @@ User docs: https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#ha
 
 | Version | Change | Reference |
 |---------|--------|-----------|
-| `8.26.4903` | Introduced rotating security keys (`keys.rotation.config`), reload endpoints, `webgis.deploy` commands | `3d600b6d` |
+| `8.26.4904` | Introduced rotating security keys (`keys.rotation.config`), reload endpoints, `webgis.deploy` commands | `3d600b6d` |

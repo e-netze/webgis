@@ -17,8 +17,22 @@ public static class RotationKeysFile
 
     public static RotationKeysModel Read(string filePath)
     {
-        var model = JSerializer.Deserialize<RotationKeysModel>(CryptoImpl.PseudoDecryptString(File.ReadAllText(filePath)))
-            ?? throw new InvalidOperationException($"{filePath}: invalid content");
+        RotationKeysModel model;
+        try
+        {
+            model = JSerializer.Deserialize<RotationKeysModel>(CryptoImpl.PseudoDecryptString(File.ReadAllText(filePath)));
+        }
+        catch (Exception ex) when (ex is not IOException and not UnauthorizedAccessException)
+        {
+            throw new InvalidOperationException(
+                $"{filePath}: the file is corrupt or not a valid {FileName} " +
+                $"(do not edit it manually; restore it or create a new one with webgis.deploy). Details: {ex.Message}", ex);
+        }
+
+        if (model is null)
+        {
+            throw new InvalidOperationException($"{filePath}: invalid content");
+        }
 
         model.Keys ??= Array.Empty<RotationKeyModel>();
 

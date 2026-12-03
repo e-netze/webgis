@@ -20,10 +20,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - Reload without restart: API `/cache/reloadkeys`, Portal `/cache/reloadkeys?reloadApi=true`
     (secure-endpoint credentials required), CMS `/admin/reloadkeys`; propagated to other instances
     via message queue. Key fingerprint `rk_hash` in `/instance/info`, the Portal info page shows
-    whether Portal and API keys match. An invalid file prevents the application from starting.
+    whether Portal and API keys match. An invalid or corrupt file prevents the application from
+    starting with an error message naming `keys.rotation.config`.
   - `webgis.deploy`: new commands `--keys-rotation-create|add|activate|remove|list|copy`
     (`--active`, `--force`, `--target`); the file is copied with every deployment.
   [Docs](https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#hardening-rotation-keys)
+  [Docs: step-by-step guide](https://docs.webgiscloud.com/en/webgis/annex/rotating-keys.html#annex-rotating-keys)
   [Architecture](docs/architecture/rotating-security-keys.md)
 
 ### Fixed
