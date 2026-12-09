@@ -342,41 +342,85 @@ static internal class ApiToolEventArgumentsExtensions
 
     public static ApiToolEventArguments AppendIdentifyWhereClauseFromQueryBuilder(this ApiToolEventArguments e, UIQueryBuilder.Result queryBuilderResult)
     {
+        // always overwrite: a client sent value must never survive
+        e[IdentifyDefault.IdentifyWhereClause] = queryBuilderResult.ToSafeWhereClause();
+
+        return e;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex QueryBuilderFieldRegex =
+        new System.Text.RegularExpressions.Regex(@"^[\p{L}_][\p{L}\p{N}_.]{0,127}$");
+
+    private static readonly Dictionary<string, string> QueryBuilderOperators = new(StringComparer.OrdinalIgnoreCase)
+    {
+        { "=", "=" }, { "<>", "<>" }, { ">", ">" }, { ">=", ">=" }, { "<", "<" }, { "<=", "<=" },
+        { "like", " like " }, { "in", " in " }
+    };
+
+    public static string ToSafeWhereClause(this UIQueryBuilder.Result queryBuilderResult)
+    {
         if (queryBuilderResult?.QueryDefs == null)
         {
-            return e;
+            return "";
         }
 
         StringBuilder whereClause = new StringBuilder();
 
         foreach (var queryDef in queryBuilderResult.QueryDefs)
         {
-            string value = queryDef.Operator switch
+            string field = queryDef.Field?.Trim() ?? "";
+            if (!QueryBuilderFieldRegex.IsMatch(field))
             {
-                " in " => String.Format("({0})",
-                                String.Join(",",
-                                            queryDef.Value
-                                                    .Split(',')
-                                                    .Select(v => v.Trim().Trim('\''))
-                                                    .Select(v => String.Format(queryDef.ValueTemplate.OrTake("{0}"), v))
-                                            )
-                                ),
-                _ => String.Format(queryDef.ValueTemplate.OrTake("{0}"), queryDef.Value)
+                throw new ArgumentException($"Invalid query builder field: {field}");
+            }
+
+            if (!QueryBuilderOperators.TryGetValue(queryDef.Operator?.Trim() ?? "", out string op))
+            {
+                throw new ArgumentException($"Invalid query builder operator: {queryDef.Operator}");
+            }
+
+            bool quoted = queryDef.ValueTemplate.OrTake("{0}") switch
+            {
+                "'{0}'" => true,
+                "{0}" => false,
+                _ => throw new ArgumentException("Invalid query builder value template")
             };
 
-            whereClause.Append($"{queryDef.Field}{queryDef.Operator}{value}");
-            if (!String.IsNullOrEmpty(queryDef.LogicalOperator))
+            string value = op == " in "
+                ? $"({String.Join(",", (queryDef.Value ?? "").Split(',').Select(v => ToSafeQueryBuilderValue(v.Trim().Trim('\''), quoted)))})"
+                : ToSafeQueryBuilderValue(queryDef.Value ?? "", quoted);
+
+            whereClause.Append($"{field}{op}{value}");
+
+            string logicalOperator = queryDef.LogicalOperator?.Trim().ToLowerInvariant();
+            if (!String.IsNullOrEmpty(logicalOperator))
             {
-                whereClause.Append($" {queryDef.LogicalOperator} ");
+                if (logicalOperator != "and" && logicalOperator != "or")
+                {
+                    throw new ArgumentException($"Invalid query builder logical operator: {queryDef.LogicalOperator}");
+                }
+                whereClause.Append($" {logicalOperator} ");
             }
         }
 
-        if (whereClause.Length > 0)
+        return whereClause.ToString();
+    }
+
+    private static string ToSafeQueryBuilderValue(string value, bool quoted)
+    {
+        if (quoted)
         {
-            e[IdentifyDefault.IdentifyWhereClause] = whereClause.ToString();
+            return $"'{value.Replace("'", "''")}'";
         }
 
-        return e;
+        if (Double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _)
+            || value.Equals("true", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("false", StringComparison.OrdinalIgnoreCase))
+        {
+            return value;
+        }
+
+        throw new ArgumentException($"Invalid numeric query builder value: {value}");
     }
 
     #endregion
