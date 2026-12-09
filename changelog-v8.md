@@ -342,6 +342,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   never shown, e.g. with point snapping, when the first circle point was identical to the center (radius 0).
   `L.CirclePro` now returns the label `0m` for radius 0, so the text label is always created.
   [Issue #529](https://github.com/e-netze/webgis-community/issues/529)
+- Security: Print layouts - user values (`[HEADERID]`, `[TITLE]`, `[PURPOSE]`, `[SECTION]`, `[USER]`,
+  user texts) are now bound as DB parameters in `<dbtext sql="...">` and SQL `<constraint>` queries
+  instead of being inserted as text (SQL injection via `rest/print`, e.g. `LAYOUT_HEADER_ID`).
+  `'[X]'` (incl. quotes) and `[X]` are replaced by a parameter, integer values are bound as numbers.
+  **!! Breaking Change !!** Placeholders inside a text literal (e.g. `LIKE '%[TITLE]%'`) no longer work;
+  use concatenation (`'%' || [TITLE] || '%'`).
+  [Docs](https://docs.webgiscloud.com/en/webgis/extended_config/etc/print_layouts/index.html#print-layout-sql-placeholders)
 
 ## 8.26.4501
 

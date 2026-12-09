@@ -15,6 +15,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 - **Breaking change:** Values for SQL placeholders in database lookup lists (search autocomplete, edit lookup lists) may now only contain letters, digits, spaces and `_ . , % / # -` (no `--`). Allow additional characters per search field via `SqlInjectionWhiteList`, always quote placeholders and prefer MapServer (`#`) or DataLinq lookups.
   [Docs](https://docs.webgiscloud.com/en/webgis/apps/cms/queries/index.html#cms-queries-lookup-security)
   [Docs: edit lookup lists](https://docs.webgiscloud.com/en/webgis/apps/cms/editing/fields_domains_db.html#cms-editing-domains-db-security)
+- **Breaking change:** In print layout SQL queries (`<dbtext sql>`, SQL `<constraint>`), placeholders inside a text literal (e.g. `LIKE '%[TITLE]%'`) no longer work; use concatenation instead (`'%' || [TITLE] || '%'`).
+  [Docs](https://docs.webgiscloud.com/en/webgis/extended_config/etc/print_layouts/index.html#print-layout-sql-placeholders)
 ### New
 
 - Optional rotating security keys (`keys.rotation.config`, managed with the new `webgis.deploy --keys-rotation-*` commands) for cookies, tokens and other short-lived values, reloadable without restart via `/cache/reloadkeys`; without the file nothing changes.
@@ -28,6 +30,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 - Template and map builder defaults requests no longer allow reading files outside their template/defaults directories (path traversal).
 - WMS error responses (`GetFeatureInfo` HTML and `ServiceExceptionReport` XML) now encode the error message, preventing reflected cross-site scripting.
 - User-added custom services can no longer reach internal addresses via redirects, DNS rebinding or image links in the service response; redirects are validated per hop (max. `security:custom-services-max-redirects`, default 5).
+- Print layouts with database queries no longer allow SQL injection via user values (`[HEADERID]`, `[TITLE]`, user texts, ...); these are now passed as parameters.
+  [Docs](https://docs.webgiscloud.com/en/webgis/extended_config/etc/print_layouts/index.html#print-layout-sql-placeholders)
 ## 8.26.4903
 
 ### Upgrade notes
