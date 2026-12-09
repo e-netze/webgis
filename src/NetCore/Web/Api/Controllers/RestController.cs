@@ -1097,12 +1097,9 @@ public class RestController : ApiBaseController
                 _logger.LogDebug("ToolMethod {toolId} {method}", toolId, method);
             }
 
-            IApiButton button = _cache.GetTool(toolId);
-
-            if (button == null)
-            {
-                throw new Exception($"Unknown tool {toolId}");
-            }
+            IApiButton button = _cache.GetTool(toolId)
+                .ThrowIfNull(() => $"Unknown tool {toolId}")
+                .CheckToolPolicy(ui);
 
             var bridge = _restService.Bridge.CreateInstance(ui, button);
 
@@ -1172,7 +1169,7 @@ public class RestController : ApiBaseController
     {
         return await SecureMethodHandlerAsync(async ui =>
         {
-            IApiButton button = _cache.GetTool(toolId);
+            IApiButton button = _cache.GetTool(toolId)?.CheckToolPolicy(ui);
             if (!(button is IApiUndoTool))
             {
                 throw new Exception("Tool is not an undo tool");
