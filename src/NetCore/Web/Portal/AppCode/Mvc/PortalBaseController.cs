@@ -354,14 +354,25 @@ public class PortalBaseController : Controller/*, IPortalBaseController<IActionR
 
     static public bool _razorIsIntialized = false;
 
+    static public bool IsValidMapBuilderTemplateName(string name)
+        => !String.IsNullOrWhiteSpace(name)
+           && System.Text.RegularExpressions.Regex.IsMatch(name, "^[A-Za-z0-9_-]+$");
+
     static public string RenderTemplate(string viewName, object model)
     {
         try
         {
-            string appRootPath = System.IO.Path.GetDirectoryName(Assembly.GetEntryAssembly().Location);
+            if (!IsValidMapBuilderTemplateName(viewName))
+            {
+                return String.Empty;
+            }
 
-            var fileInfo = new FileInfo($"{appRootPath}/_mapbuilder/{viewName}.razortemplate");
-            if (!fileInfo.Exists)
+            string appRootPath = System.IO.Path.GetDirectoryName(Assembly.GetEntryAssembly().Location);
+            string templateRootPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(appRootPath, "_mapbuilder")) + System.IO.Path.DirectorySeparatorChar;
+
+            var fileInfo = new FileInfo(System.IO.Path.Combine(templateRootPath, $"{viewName}.razortemplate"));
+            if (!fileInfo.FullName.StartsWith(templateRootPath, StringComparison.OrdinalIgnoreCase)
+                || !fileInfo.Exists)
             {
                 return String.Empty;
             }
@@ -395,7 +406,8 @@ public class PortalBaseController : Controller/*, IPortalBaseController<IActionR
                 Engine.Razor = service;
             }
 
-            string key = Guid.NewGuid().ToString();
+            // stable key: compile each template (version) only once, otherwise every call creates a new assembly that is never unloaded
+            string key = $"{viewName}:{fileInfo.LastWriteTimeUtc.Ticks}";
             if (!Engine.Razor.IsTemplateCached(key, model.GetType()))
             {
                 Engine.Razor.Compile(razorContent, key, model.GetType());

@@ -282,8 +282,30 @@ public class MapBuilderController : PortalBaseController
 
     #endregion
 
-    public IActionResult CreateTemplate(string id, string template)
+    [HttpPost]
+    async public Task<IActionResult> CreateTemplate(string id, string template)
     {
+        if (!PortalBaseController.IsValidMapBuilderTemplateName(template))
+        {
+            return BadRequest();
+        }
+
+        if (String.IsNullOrWhiteSpace(id))
+        {
+            return BadRequest();
+        }
+
+        if (!id.IsNonePortalId())
+        {
+            var portalPage = await _api.GetApiPortalPageAsync(HttpContext, id);
+            var portalUser = CurrentPortalUser();
+
+            if (portalPage == null || portalUser == null || !IsAuthorizedPortalMapAuthor(portalPage, portalUser))
+            {
+                return Forbid();
+            }
+        }
+
         var model = new MapBuilderTemplateModel()
         {
             ClientId = this.Request.Form["clientid"].ToString().Split(':')[0],
