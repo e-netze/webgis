@@ -18,4 +18,8 @@ public class PortalSecurityOptions
     // Hosts (e.g. "reports.example.com" or "*.example.com") a login redirect (webgis-redirect) may point to,
     // in addition to the portal and api host, which are always allowed.
     public string[] AllowedRedirectHosts { get; set; } = [];
+
+    // Values of ?parameters=key=value|... for app templates are JS-string encoded and ignored for
+    // placeholders used outside of a string literal. false restores the old (unsafe) raw replacement.
+    public bool EncodeAppTemplateQueryParameters { get; set; } = true;
 }

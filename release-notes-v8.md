@@ -25,6 +25,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 
 ### Fixed
 
+- Portal apps: reflected cross-site scripting via `scale`/`center` and `?parameters=` fixed. Query parameters for placeholders outside of JS strings (e.g. `{{title}}`) are now ignored; opt-out via portal.config `security:encode-app-template-query-parameters=false` (unsafe).
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/portal/index.html)
 - `webgis.deploy` no longer crashes when its output is redirected (e.g. automated updates via scheduled task).
 - `keys.config` is loaded only from the first existing location (shared keys path first, then `_config`); no new random `keys.config` is created anymore if only `_config` contains one.
 - Template and map builder defaults requests no longer allow reading files outside their template/defaults directories (path traversal).

@@ -135,6 +135,9 @@ static public class ConfigExtensions
 
         options.AllowedRedirectHosts = (config[PortalConfigKeys.SecurityAllowedRedirectHosts] ?? "")
             .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        options.EncodeAppTemplateQueryParameters =
+            !"false".Equals(config[PortalConfigKeys.SecurityEncodeAppTemplateQueryParameters]?.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     static public string DefaultSecurityMethod(this ConfigurationService config)

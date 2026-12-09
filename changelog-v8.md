@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Security: Portal app templates (`/{page}/app/...`): reflected XSS fixed.
+  - `scale`/`center` are only applied if they are valid numbers.
+  - Values of `?parameters=key=value|...` are JavaScript-string encoded; placeholders used outside of a string literal and `javascript:`/`vbscript:`/`data:` values are ignored; `portal-url` can no longer be overridden.
+  - Opt-out (unsafe): portal.config `security:encode-app-template-query-parameters=false`.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/portal/index.html)
 - `webgis.deploy`: No longer crashes with "invalid handle" (`Console.WindowWidth`) when the output is
   redirected (file, pipe, scheduled task, CI).
 - Security: `keys.config` is now loaded only from the first existing location: the shared

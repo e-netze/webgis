@@ -4,6 +4,7 @@ using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Threading.Tasks;
 
 using E.Standard.Configuration.Services;
@@ -24,6 +25,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using Portal.Core.AppCode.Configuration;
 using Portal.Core.AppCode.Extensions;
 using Portal.Core.AppCode.Mvc;
 using Portal.Core.AppCode.Services;
@@ -44,6 +46,7 @@ public class AppController : PortalBaseController
     private readonly IEnumerable<ICustomPortalService> _customServices;
     private readonly SpatialReferenceService _spatialReferences;
     private readonly GlobalReplacementsService _globalReplacements;
+    private readonly PortalSecurityOptions _securityOptions;
 
     public AppController(ILogger<AppController> logger,
                          ConfigurationService config,
@@ -55,6 +58,7 @@ public class AppController : PortalBaseController
                          IOptions<ApplicationSecurityConfig> appSecurityConfig,
                          ICryptoService crypto,
                          GlobalReplacementsService globalReplacements,
+                         IOptions<PortalSecurityOptions> securityOptions,
                          IEnumerable<ICustomPortalService> customServices = null,
                          IEnumerable<ICustomPortalSecurityService> customSecurity = null)
         : base(logger, urlHelper, appSecurityConfig, customSecurity, crypto)
@@ -68,6 +72,7 @@ public class AppController : PortalBaseController
         _spatialReferences = spatialReference;
         _customServices = customServices;
         _globalReplacements = globalReplacements;
+        _securityOptions = securityOptions.Value;
     }
 
     async public Task<IActionResult> Index(string id, string template)
@@ -231,8 +236,15 @@ public class AppController : PortalBaseController
             }
         }
 
-        replacers.Add("portal-url", _urlHelper.PortalUrl());
-        replacers.Add("portal-page-id", id);
+        // keys whose values come from the request (query/route) and must be encoded
+        var requestKeys = String.IsNullOrWhiteSpace(Request.Query["parameters"])
+            ? new HashSet<string>()
+            : new HashSet<string>(replacers.AllKeys);
+
+        replacers.Set("portal-url", _urlHelper.PortalUrl());
+        requestKeys.Remove("portal-url");
+        replacers.Set("portal-page-id", id);
+        requestKeys.Add("portal-page-id");
 
         string html = String.Empty;
 
@@ -374,7 +386,14 @@ public class AppController : PortalBaseController
             }
             else if (arguments["scale"] != null && arguments["center"] != null)
             {
-                js.Append($"map.setScale({arguments["scale"]},[{arguments["center"]} ]);");
+                var center = arguments["center"].Split(',');
+                if (arguments["scale"].TryToPlatformDouble(out double scale)
+                    && center.Length == 2
+                    && center[0].TryToPlatformDouble(out double centerX)
+                    && center[1].TryToPlatformDouble(out double centerY))
+                {
+                    js.Append($"map.setScale({scale.ToPlatformNumberString()},[{centerX.ToPlatformNumberString()},{centerY.ToPlatformNumberString()}]);");
+                }
             }
 
             #endregion
@@ -446,7 +465,20 @@ public class AppController : PortalBaseController
 
             foreach (var key in replacers.AllKeys)
             {
-                html = html.Replace("{{" + key + "}}", _globalReplacements.Apply(replacers[key]));
+                string placeholder = "{{" + key + "}}";
+                string value = _globalReplacements.Apply(replacers[key]);
+
+                if (_securityOptions.EncodeAppTemplateQueryParameters && requestKeys.Contains(key))
+                {
+                    if (IsUsedOutsideOfStringLiteral(html, placeholder)
+                        || System.Text.RegularExpressions.Regex.IsMatch(value ?? "", @"^[\s\x00-\x1f]*(javascript|vbscript|data)\s*:", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                    {
+                        continue;
+                    }
+                    value = JavaScriptEncoder.Default.Encode(value ?? String.Empty);
+                }
+
+                html = html.Replace(placeholder, value);
             }
 
             if (isCreator)
@@ -506,4 +538,39 @@ public class AppController : PortalBaseController
     }
 
     #endregion
+
+    // Heuristic: true if the placeholder appears (at least once) outside of a JS/HTML string literal
+    // on its line, i.e. in a context where an encoded string value could still inject code.
+    static private bool IsUsedOutsideOfStringLiteral(string html, string placeholder)
+    {
+        int pos = 0;
+        while ((pos = html.IndexOf(placeholder, pos, StringComparison.Ordinal)) >= 0)
+        {
+            int lineStart = html.LastIndexOf('\n', pos) + 1;
+            char quote = '\0';
+
+            for (int i = lineStart; i < pos; i++)
+            {
+                char c = html[i];
+                if (quote != '\0')
+                {
+                    if (c == '\\') { i++; }
+                    else if (c == quote) { quote = '\0'; }
+                }
+                else if (c == '\'' || c == '"' || c == '`')
+                {
+                    quote = c;
+                }
+            }
+
+            if (quote == '\0')
+            {
+                return true;
+            }
+
+            pos += placeholder.Length;
+        }
+
+        return false;
+    }
 }
