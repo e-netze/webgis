@@ -182,8 +182,7 @@ public class QueryEngine
                                     case FieldType.SmallInteger:
                                     case FieldType.Float:
                                     case FieldType.Double:
-                                        double dummy;
-                                        if (!val.TryToPlatformDouble(out dummy))
+                                        if (!IsStrictNumericValue(val))
                                         {
                                             continue;
                                         }
@@ -281,6 +280,13 @@ public class QueryEngine
                             if (quote == "'")
                             {
                                 val = EscapeSqlStringLiteral(val);
+                            }
+                            else if (String.IsNullOrEmpty(item.FormatExpression))
+                            {
+                                // unquoted (numeric) values: only plain numbers are allowed
+                                val = method == QueryMethod.In || method == QueryMethod.NotIn
+                                    ? String.Join(",", val.Split(',').Select(v => ToStrictNumericSqlLiteral(v, item.name)))
+                                    : ToStrictNumericSqlLiteral(val, item.name);
                             }
 
                             switch (method)
@@ -759,6 +765,22 @@ public class QueryEngine
 
     static internal string EscapeSqlStringLiteral(string value)
         => value?.Replace("'", "''");
+
+    private static readonly System.Text.RegularExpressions.Regex StrictNumericRegex =
+        new System.Text.RegularExpressions.Regex(@"^-?\d+([.,]\d+)?$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    static internal bool IsStrictNumericValue(string value)
+        => value != null && StrictNumericRegex.IsMatch(value.Trim());
+
+    static internal string ToStrictNumericSqlLiteral(string value, string itemName)
+    {
+        if (!IsStrictNumericValue(value))
+        {
+            throw new ArgumentException($"'{value?.Replace("'", "")}' ist keine gültige Zahl für {itemName}");
+        }
+
+        return value.Trim().Replace(",", ".");
+    }
 
     static internal long ParseOid(string value)
     {
