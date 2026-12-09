@@ -1451,7 +1451,9 @@ public class RestController : ApiBaseController
     {
         try
         {
-            string json = System.IO.File.ReadAllText($"{_urlHelper.AppRootPath()}/json-templates/{name}.js");
+            string path = E.Standard.Platform.SafePath.CombineName($"{_urlHelper.AppRootPath()}/json-templates", name, ".js")
+                ?? throw new System.IO.FileNotFoundException();
+            string json = System.IO.File.ReadAllText(path);
             return JsonView(json);
         }
         catch (Exception ex)

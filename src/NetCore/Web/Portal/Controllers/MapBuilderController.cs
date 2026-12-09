@@ -149,8 +149,8 @@ public class MapBuilderController : PortalBaseController
 
         foreach (string portalId in new string[] { id, Const.NonePortalId })
         {
-            FileInfo fi = new FileInfo(DefaultsFilePath(portalId));
-            if (fi.Exists)
+            string path = DefaultsFilePath(portalId);
+            if (path != null && new FileInfo(path) is { Exists: true } fi)
             {
                 return PlainView(System.IO.File.ReadAllText(fi.FullName), "application/json; charset=utf-8");
             }
@@ -181,7 +181,7 @@ public class MapBuilderController : PortalBaseController
                 throw new Exception("You (" + portalUser.Username + ") are not the portal owner");
             }
 
-            FileInfo fi = new FileInfo(DefaultsFilePath(id));
+            FileInfo fi = new FileInfo(DefaultsFilePath(id) ?? throw new Exception("Invalid portal id"));
             if (!fi.Directory.Exists)
             {
                 fi.Directory.Create();
@@ -208,7 +208,9 @@ public class MapBuilderController : PortalBaseController
             _customContent.PortalCustomContentRootPath :
             _urlHelper.AppRootPath();
 
-        return $"{root}/mapbuilder/{id}/defaults.json";
+        string portalDirectory = E.Standard.Platform.SafePath.CombineName($"{root}/mapbuilder", id);
+
+        return portalDirectory != null ? Path.Combine(portalDirectory, "defaults.json") : null;
     }
 
     #endregion

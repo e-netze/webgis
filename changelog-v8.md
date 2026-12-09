@@ -48,6 +48,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   with such stored values fail to load). Direct DB lookups are legacy; placeholders must be quoted.
   [Docs](https://docs.webgiscloud.com/en/webgis/apps/cms/queries/index.html#cms-queries-lookup-security)
   [Docs: edit lookup lists](https://docs.webgiscloud.com/en/webgis/apps/cms/editing/fields_domains_db.html#cms-editing-domains-db-security)
+- Security: Path traversal in template/defaults file access: `rest/getjsontemplate?name=` (API),
+  Portal `App` templates (`template`), `AppBuilder/TemplateMeta?template=` and `MapBuilder/Defaults`/`SetDefaults` (`id`)
+  now reject names containing `..`, path separators or drive specifiers and restrict the resolved path to the
+  respective root directory (new helper `E.Standard.Platform.SafePath`). Template names in subdirectories are no longer supported.
 
 ## Unreleased
 
