@@ -121,29 +121,21 @@ public class QueryEngine
 
             if (!String.IsNullOrEmpty(queryItems?["#oid#"]))
             {
-                where.Append(layer.IdFieldName + "=" + queryItems["#oid#"]);
+                where.Append(layer.IdFieldName + "=" + ParseOid(queryItems["#oid#"]));
             }
             else if (!String.IsNullOrEmpty(queryItems?["#oids#"]))
             {
-                where.Append(layer.IdFieldName + " in (" + queryItems["#oids#"] + ")");
-                try
-                {
-                    orderByIds = queryItems["#oids#"].Split(',').Select(o => long.Parse(o)).ToArray();
-                }
-                catch { orderByIds = null; }
+                orderByIds = ParseOids(queryItems["#oids#"]);
+                where.Append(layer.IdFieldName + " in (" + String.Join(",", orderByIds) + ")");
             }
             else if (!String.IsNullOrEmpty(queryItems?["~oid~"]))
             {
-                where.Append(layer.IdFieldName + "=" + queryItems["~oid~"]);
+                where.Append(layer.IdFieldName + "=" + ParseOid(queryItems["~oid~"]));
             }
             else if (!String.IsNullOrEmpty(queryItems?["~oids~"]))
             {
-                where.Append(layer.IdFieldName + " in (" + queryItems["~oids~"] + ")");
-                try
-                {
-                    orderByIds = queryItems["~oids~"].Split(',').Select(o => long.Parse(o)).ToArray();
-                }
-                catch { orderByIds = null; }
+                orderByIds = ParseOids(queryItems["~oids~"]);
+                where.Append(layer.IdFieldName + " in (" + String.Join(",", orderByIds) + ")");
             }
             else if (query.items != null)
             {
@@ -207,8 +199,7 @@ public class QueryEngine
                                     case FieldType.SmallInteger:
                                     case FieldType.Float:
                                     case FieldType.Double:
-                                        double dummy;
-                                        if (!val.TryToPlatformDouble(out dummy))
+                                        if (!IsStrictNumericValue(val))
                                         {
                                             continue;
                                         }
@@ -255,7 +246,7 @@ public class QueryEngine
                             }
                             if (!String.IsNullOrEmpty(item.FormatExpression))
                             {
-                                val = String.Format(item.FormatExpression, val);
+                                val = String.Format(item.FormatExpression, EscapeSqlStringLiteral(val));
                                 quote = "";
                             }
                             if (String.IsNullOrEmpty(quote) &&
@@ -301,6 +292,20 @@ public class QueryEngine
                                 method = QueryMethod.Exact;
                                 quote = "'";
                             }
+
+                            // like-methods are only reached with quote == "'" (see above)
+                            if (quote == "'")
+                            {
+                                val = EscapeSqlStringLiteral(val);
+                            }
+                            else if (String.IsNullOrEmpty(item.FormatExpression))
+                            {
+                                // unquoted (numeric) values: only plain numbers are allowed
+                                val = method == QueryMethod.In || method == QueryMethod.NotIn
+                                    ? String.Join(",", val.Split(',').Select(v => ToStrictNumericSqlLiteral(v, item.name)))
+                                    : ToStrictNumericSqlLiteral(val, item.name);
+                            }
+
                             switch (method)
                             {
                                 case QueryMethod.Exact:
@@ -507,7 +512,7 @@ public class QueryEngine
 
             if (!String.IsNullOrEmpty(orderBy))
             {
-                filter.OrderBy = orderBy;
+                filter.OrderBy = SanitizeOrderBy(orderBy, layer) ?? String.Empty;
             }
 
             #endregion
@@ -828,6 +833,71 @@ public class QueryEngine
 
         return false;
     }
+
+    static internal string EscapeSqlStringLiteral(string value)
+        => value?.Replace("'", "''");
+
+    // only "field [ASC|DESC], ..." with fields known by the layer is allowed; otherwise sorting is ignored
+    static internal string SanitizeOrderBy(string orderBy, ILayer layer)
+    {
+        var items = new System.Collections.Generic.List<string>();
+
+        foreach (var part in orderBy.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var tokens = part.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Length == 0 || tokens.Length > 2)
+            {
+                return null;
+            }
+
+            var field = layer?.Fields?.FindField(tokens[0]);
+            if (field == null)
+            {
+                return null;
+            }
+
+            string direction = tokens.Length == 2 ? tokens[1].ToUpperInvariant() : null;
+            if (direction != null && direction != "ASC" && direction != "DESC")
+            {
+                return null;
+            }
+
+            items.Add(direction == null ? field.Name : $"{field.Name} {direction}");
+        }
+
+        return items.Count > 0 ? String.Join(",", items) : null;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex StrictNumericRegex =
+        new System.Text.RegularExpressions.Regex(@"^-?\d+([.,]\d+)?$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    static internal bool IsStrictNumericValue(string value)
+        => value != null && StrictNumericRegex.IsMatch(value.Trim());
+
+    static internal string ToStrictNumericSqlLiteral(string value, string itemName)
+    {
+        if (!IsStrictNumericValue(value))
+        {
+            throw new ArgumentException($"'{value?.Replace("'", "")}' ist keine gültige Zahl für {itemName}");
+        }
+
+        return value.Trim().Replace(",", ".");
+    }
+
+    static internal long ParseOid(string value)
+    {
+        if (!long.TryParse(value?.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out long oid))
+        {
+            throw new ArgumentException($"Invalid object id: {value}");
+        }
+
+        return oid;
+    }
+
+    static internal long[] ParseOids(string value)
+        => value.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(ParseOid)
+                .ToArray();
 
     #endregion
 }

@@ -113,7 +113,7 @@ class AnnotationLayer : RestLayer
             }
         }
 
-        string orderBy = filter.OrderBy;
+        string orderBy = System.Net.WebUtility.UrlEncode(filter.OrderBy ?? "");
 
         StringBuilder postBodyData = new StringBuilder();
         postBodyData.Append($"&geometry={geometry}&geometryType={geometryType}&spatialRel=esriSpatialRelIntersects&relationParam=&objectIds=");
