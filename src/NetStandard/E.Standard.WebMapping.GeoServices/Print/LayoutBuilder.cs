@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data.Common;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -1195,6 +1197,51 @@ public class LayoutBuilder
 
     internal string ReplaceText(string text)
     {
+        return ReplaceText(text, null, null);
+    }
+
+    // SQL mode (dbFactory + dbCommand set): user controlled values are bound as command parameters
+    // instead of being inserted as text. A quoted placeholder ('[X]') is replaced including its quotes.
+    internal string ReplaceText(string text, DBFactory dbFactory, DbCommand dbCommand)
+    {
+        bool sqlMode = dbFactory != null && dbCommand != null;
+        int parameterIndex = 0;
+
+        string ReplaceUserValue(string input, string placeholder, string value)
+        {
+            if (!sqlMode)
+            {
+                return input.Replace(placeholder, XmlReplace(value));
+            }
+
+            if (!input.Contains(placeholder))
+            {
+                return input;
+            }
+
+            value ??= String.Empty;
+
+            string quoted = $"'{placeholder}'";
+            if (input.Contains(quoted))
+            {
+                string name = $"wgp{parameterIndex++}";
+                dbCommand.Parameters.Add(dbFactory.GetParameter(name, value));
+                input = input.Replace(quoted, dbFactory.ParaName(name));
+            }
+
+            if (input.Contains(placeholder))
+            {
+                string name = $"wgp{parameterIndex++}";
+                object paramValue = long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long longValue)
+                    ? longValue
+                    : value;
+                dbCommand.Parameters.Add(dbFactory.GetParameter(name, paramValue));
+                input = input.Replace(placeholder, dbFactory.ParaName(name));
+            }
+
+            return input;
+        }
+
         text = text.Replace("[SCALE]", "1:" + ((int)Math.Round(_scale)).ToString());
         text = text.Replace("[DATE]", DateTime.Now.ToShortDateString());
         text = text.Replace("[TIME]", DateTime.Now.ToShortTimeString());
@@ -1389,17 +1436,17 @@ public class LayoutBuilder
                         break;
                 }
 
-                text = text.Replace("[" + userText.Name + "]", XmlReplace(userText.Value));
+                text = ReplaceUserValue(text, "[" + userText.Name + "]", userText.Value);
             }
         }
 
-        text = text.Replace("[PURPOSE]", XmlReplace(_purpose));
-        text = text.Replace("[USER]", XmlReplace(_user));
+        text = ReplaceUserValue(text, "[PURPOSE]", _purpose);
+        text = ReplaceUserValue(text, "[USER]", _user);
         text = text.Replace("[DPI]", ((int)_dpi).ToString());
-        text = text.Replace("[SECTION]", XmlReplace(_section));
-        text = text.Replace("[TITLE]", XmlReplace(_title));
+        text = ReplaceUserValue(text, "[SECTION]", _section);
+        text = ReplaceUserValue(text, "[TITLE]", _title);
 
-        text = text.Replace("[HEADERID]", _headerID);
+        text = ReplaceUserValue(text, "[HEADERID]", _headerID);
 
         if (text.Contains("[DATE("))
         {
@@ -1464,7 +1511,7 @@ public class LayoutBuilder
             return false;
         }
 
-        string value = ReplaceText(constraintNode.Attributes["value"].Value);
+        string value = constraintNode.Attributes["value"].Value;
         string tester = ReplaceText(constraintNode.Attributes["tester"].Value);
 
         if (constraintNode.Attributes["connectionid"] != null)
@@ -1480,11 +1527,15 @@ public class LayoutBuilder
             using (var dbConnection = dbFactor.GetConnection())
             using (var dbCommand = dbFactor.GetCommand(dbConnection))
             {
-                dbCommand.CommandText = ReplaceText(value);
+                dbCommand.CommandText = ReplaceText(value, dbFactor, dbCommand);
 
                 dbConnection.Open();
                 value = dbCommand.ExecuteScalar()?.ToString();
             }
+        }
+        else
+        {
+            value = ReplaceText(value);
         }
 
         return value?.Equals(tester) == true;
@@ -2132,7 +2183,7 @@ internal class LayoutPanel
         using (var dbConnection = dbFactor.GetConnection())
         using (var dbCommand = dbFactor.GetCommand(dbConnection))
         {
-            dbCommand.CommandText = _builder.ReplaceText(textNode.Attributes["sql"].Value);
+            dbCommand.CommandText = _builder.ReplaceText(textNode.Attributes["sql"].Value, dbFactor, dbCommand);
 
             dbConnection.Open();
             text = dbCommand.ExecuteScalar()?.ToString();
