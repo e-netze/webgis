@@ -188,7 +188,6 @@ internal class EditToolServiceDesktop : IEditToolService
             };
         }
 
-        var identifyToolService = new IdentifyServiceDesktop();
         var queryBuilderResult = e.QueryBuilderResult(WebGisQueryBuilderId);
 
         (await e.AppendIdentifyAllQueriesString(bridge, true))
@@ -199,6 +198,8 @@ internal class EditToolServiceDesktop : IEditToolService
                 .AppendIdentifyFeatureLimit(e.GetConfigInt(SelectionFeatureLimit))
                 .AppendIdentiyIgnoreQueryShape(queryBuilderResult?.GeometryOption == "ignore")
                 .AppendIdentifyWhereClauseFromQueryBuilder(queryBuilderResult);
+
+        var identifyToolService = new IdentifyServiceDesktop() { TrustedWhereClause = e[IdentifyDefault.IdentifyWhereClause] };
 
         ApiEventResponse response = null;
 
@@ -312,8 +313,6 @@ internal class EditToolServiceDesktop : IEditToolService
 
         #endregion
 
-        var identifyToolService = new IdentifyServiceDesktop();
-
         (await e.AppendIdentifyAllQueriesString(bridge))
                 .AppendIdentifyQueryThemeId(editThemeQuery, IdentifyConst.QueryAllIgnoreFavorites)
                 .AppendIdentifyMultiResultTarget(UIElementTarget.tool_sidebar_top.ToString())
@@ -322,6 +321,8 @@ internal class EditToolServiceDesktop : IEditToolService
                 .AppendIdentifyFeatureLimit(e.GetConfigInt(SelectionFeatureLimit))
                 .AppendIdentiyIgnoreQueryShape(queryBuilderResult?.GeometryOption == "ignore")
                 .AppendIdentifyWhereClauseFromQueryBuilder(queryBuilderResult);
+
+        var identifyToolService = new IdentifyServiceDesktop() { TrustedWhereClause = e[IdentifyDefault.IdentifyWhereClause] };
 
         ApiEventResponse response = null;
 

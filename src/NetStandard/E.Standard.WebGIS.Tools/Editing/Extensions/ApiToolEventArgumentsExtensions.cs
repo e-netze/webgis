@@ -342,51 +342,110 @@ static internal class ApiToolEventArgumentsExtensions
 
     public static ApiToolEventArguments AppendIdentifyWhereClauseFromQueryBuilder(this ApiToolEventArguments e, UIQueryBuilder.Result queryBuilderResult)
     {
+        // always overwrite: a client sent value must never survive
+        e[IdentifyDefault.IdentifyWhereClause] = queryBuilderResult.ToSafeWhereClause();
+
+        return e;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex QueryBuilderFieldRegex =
+        new System.Text.RegularExpressions.Regex(@"^[\p{L}_][\p{L}\p{N}_.]{0,127}$");
+
+    private static readonly Dictionary<string, string> QueryBuilderOperators = new(StringComparer.OrdinalIgnoreCase)
+    {
+        { "=", "=" }, { "<>", "<>" }, { ">", ">" }, { ">=", ">=" }, { "<", "<" }, { "<=", "<=" },
+        { "like", " like " }, { "not like", " not like " },
+        { "in", UIQueryBuilder.OperatorIn }, { "not in", UIQueryBuilder.OperatorNotIn },
+        { "is null", UIQueryBuilder.OperatorIsNull }, { "is not null", UIQueryBuilder.OperatorIsNotNull }
+    };
+
+    public static string ToSafeWhereClause(this UIQueryBuilder.Result queryBuilderResult)
+    {
         if (queryBuilderResult?.QueryDefs == null)
         {
-            return e;
+            return "";
         }
 
         StringBuilder whereClause = new StringBuilder();
 
         foreach (var queryDef in queryBuilderResult.QueryDefs)
         {
-            if (UIQueryBuilder.DateValueTemplate.Equals(queryDef.ValueTemplate)
-                && !UIQueryBuilder.IsNoValueOperator(queryDef.Operator)
-                && !DateTime.TryParseExact(queryDef.Value?.Trim(), "yyyy-MM-dd",
+            string field = queryDef.Field?.Trim() ?? "";
+            if (!QueryBuilderFieldRegex.IsMatch(field))
+            {
+                throw new ArgumentException($"Invalid query builder field: {field}");
+            }
+
+            if (!QueryBuilderOperators.TryGetValue(queryDef.Operator?.Trim() ?? "", out string op))
+            {
+                throw new ArgumentException($"Invalid query builder operator: {queryDef.Operator}");
+            }
+
+            string value;
+            if (UIQueryBuilder.IsNoValueOperator(op))
+            {
+                value = "";
+            }
+            else if (UIQueryBuilder.DateValueTemplate.Equals(queryDef.ValueTemplate))
+            {
+                if (!DateTime.TryParseExact(queryDef.Value?.Trim(), "yyyy-MM-dd",
                         System.Globalization.CultureInfo.InvariantCulture,
                         System.Globalization.DateTimeStyles.None, out _))
+                {
+                    throw new ArgumentException($"Invalid date value for field {field}: {queryDef.Value} (expected yyyy-MM-dd)");
+                }
+                value = String.Format(UIQueryBuilder.DateValueTemplate, queryDef.Value.Trim());
+            }
+            else
             {
-                throw new ArgumentException($"Invalid date value for field {queryDef.Field}: {queryDef.Value} (expected yyyy-MM-dd)");
+                value = ToSafeQueryBuilderValue(queryDef, op);
             }
 
-            string value = queryDef.Operator switch
-            {
-                _ when UIQueryBuilder.IsNoValueOperator(queryDef.Operator) => "",
-                _ when UIQueryBuilder.IsListOperator(queryDef.Operator) => String.Format("({0})",
-                                String.Join(",",
-                                            queryDef.Value
-                                                    .Split(',')
-                                                    .Select(v => v.Trim().Trim('\''))
-                                                    .Select(v => String.Format(queryDef.ValueTemplate.OrTake("{0}"), v))
-                                            )
-                                ),
-                _ => String.Format(queryDef.ValueTemplate.OrTake("{0}"), queryDef.Value)
-            };
+            whereClause.Append($"{field}{op}{value}");
 
-            whereClause.Append($"{queryDef.Field}{queryDef.Operator}{value}");
-            if (!String.IsNullOrEmpty(queryDef.LogicalOperator))
+            string logicalOperator = queryDef.LogicalOperator?.Trim().ToLowerInvariant();
+            if (!String.IsNullOrEmpty(logicalOperator))
             {
-                whereClause.Append($" {queryDef.LogicalOperator} ");
+                if (logicalOperator != "and" && logicalOperator != "or")
+                {
+                    throw new ArgumentException($"Invalid query builder logical operator: {queryDef.LogicalOperator}");
+                }
+                whereClause.Append($" {logicalOperator} ");
             }
         }
 
-        if (whereClause.Length > 0)
+        return whereClause.ToString();
+    }
+
+    private static string ToSafeQueryBuilderValue(UIQueryBuilder.Result.QueryDef queryDef, string op)
+    {
+        bool quoted = queryDef.ValueTemplate.OrTake("{0}") switch
         {
-            e[IdentifyDefault.IdentifyWhereClause] = whereClause.ToString();
+            "'{0}'" => true,
+            "{0}" => false,
+            _ => throw new ArgumentException("Invalid query builder value template")
+        };
+
+        return UIQueryBuilder.IsListOperator(op)
+            ? $"({String.Join(",", (queryDef.Value ?? "").Split(',').Select(v => ToSafeQueryBuilderValue(v.Trim().Trim('\''), quoted)))})"
+            : ToSafeQueryBuilderValue(queryDef.Value ?? "", quoted);
+    }
+
+    private static string ToSafeQueryBuilderValue(string value, bool quoted)
+    {
+        if (quoted)
+        {
+            return $"'{value.Replace("'", "''")}'";
         }
 
-        return e;
+        if (Double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _)
+            || value.Equals("true", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("false", StringComparison.OrdinalIgnoreCase))
+        {
+            return value;
+        }
+
+        throw new ArgumentException($"Invalid numeric query builder value: {value}");
     }
 
     #endregion

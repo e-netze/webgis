@@ -29,6 +29,9 @@ namespace E.Standard.WebGIS.Tools.Identify;
 
 internal class IdentifyServiceDesktop
 {
+    // Only set by server-side callers; never read from client sent event arguments (SQL injection)
+    public string TrustedWhereClause { get; init; }
+
     async public Task<ApiEventResponse> OnEvent(IApiTool tool, IBridge bridge, ApiToolEventArguments e, ILocalizer localizer)
     {
         #region Get Shape from "apply" request or stored in IdentityCurrentQueryShape request
@@ -67,7 +70,7 @@ internal class IdentifyServiceDesktop
         int[] mapSize = e.GetArray<int>(IdentifyDefault.IdentifyMapSizeId).OrTake<int>(e.MapSize());
         string[] identifyOptions = e[IdentifyDefault.IdentifyToolOptionsId].TryParseJson<string[]>(new string[0]);
         bool addCheckboxes = e.GetConfigBool(IdentifyDefault.ShowLayerVisibilityCheckboxesConfigKey) || e.GetBoolean(IdentifyDefault.IdentifyForceCheckboxes);
-        string filterWhereClause = e[IdentifyDefault.IdentifyWhereClause];
+        string filterWhereClause = TrustedWhereClause;
 
         ApiEventResponse response = null;
 

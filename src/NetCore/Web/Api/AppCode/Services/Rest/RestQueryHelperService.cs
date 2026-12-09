@@ -426,6 +426,16 @@ public class RestQueryHelperService
         var httpRequest = controller.Request;
         var watch = new StopWatch(serviceId);
 
+        var sourceOidList = new List<long>();
+        foreach (var oidString in (sourceOids ?? String.Empty).Split(','))
+        {
+            if (!long.TryParse(oidString.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out long oid))
+            {
+                throw new ArgumentException("Invalid source_oids");
+            }
+            sourceOidList.Add(oid);
+        }
+
         var sourceQuery = await this.GetQuery(sourceServiceId, sourceQueryId, ui);
         if (sourceQuery == null)
         {
@@ -473,7 +483,7 @@ public class RestQueryHelperService
         var sourceFeatures = await bridge.QueryLayerAsync(
             sourceServiceId,
             sourceQuery.LayerId,
-            sourceLayer.IdFieldName + " in (" + sourceOids + ")",
+            sourceLayer.IdFieldName + " in (" + String.Join(",", sourceOidList) + ")",
             E.Standard.WebMapping.Core.Api.Bridge.QueryFields.Shape,
             calcSref);
 
@@ -548,7 +558,7 @@ public class RestQueryHelperService
         {
             if (sourceServiceId.Equals(serviceId) && sourceQueryId.Equals(queryId))
             {
-                var ids = new List<long>(sourceOids.Split(',').Select(id => long.Parse(id)));
+                var ids = sourceOidList;
 
                 Envelope sourceEnvelope = null;
                 foreach (var feature in queryFeatures.Where(f => ids.Contains(f.Oid)))
