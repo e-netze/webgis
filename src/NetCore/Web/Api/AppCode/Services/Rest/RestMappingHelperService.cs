@@ -288,8 +288,9 @@ public class RestMappingHelperService /*: IDisposable*/
             //
 
             string customId = request.FormOrQuery("customid");
-            FileInfo fi = new FileInfo($"{_urlHelper.OutputPath()}/{customId}.json");
-            if (fi.Exists)
+            string customFilePath = E.Standard.Platform.SafePath.CombineName(_urlHelper.OutputPath(), customId, ".json");
+            FileInfo fi = customFilePath != null ? new FileInfo(customFilePath) : null;
+            if (fi?.Exists == true)
             {
                 var geoJsonFeatures = JSerializer.Deserialize<FeaturesDTO>(await File.ReadAllTextAsync(fi.FullName));
 
@@ -708,10 +709,10 @@ public class RestMappingHelperService /*: IDisposable*/
                         EllipseElement.Unit.Pixel
                         ));
                 }
-                else if (!String.IsNullOrWhiteSpace(feature.GetPropery<string>("symbol")))
+                else if (TryGetGraphicsSymbolPath(feature.GetPropery<string>("symbol"), out string symbolPath))
                 {
                     int hotspotX = -1, hotspotY = -1;
-                    FileInfo symbolFile = new FileInfo($"{_urlHelper.WWWRootPath()}/content/api/img/{feature.GetPropery<string>("symbol")}");
+                    FileInfo symbolFile = new FileInfo(symbolPath);
                     FileInfo symbolsFile = new FileInfo(symbolFile.Directory.FullName + @"/symbols.xml");
                     if (symbolsFile.Exists)
                     {
@@ -929,4 +930,21 @@ public class RestMappingHelperService /*: IDisposable*/
     }
 
     #endregion
+
+    private static readonly string[] GraphicsSymbolExtensions = { ".png", ".gif", ".jpg", ".jpeg", ".bmp", ".svg" };
+
+    private bool TryGetGraphicsSymbolPath(string symbol, out string symbolPath)
+    {
+        symbolPath = String.IsNullOrWhiteSpace(symbol)
+            ? null
+            : E.Standard.Platform.SafePath.CombineRelativePath($"{_urlHelper.WWWRootPath()}/content/api/img", symbol);
+
+        if (symbolPath != null
+            && !GraphicsSymbolExtensions.Contains(System.IO.Path.GetExtension(symbolPath), StringComparer.OrdinalIgnoreCase))
+        {
+            symbolPath = null;
+        }
+
+        return symbolPath != null;
+    }
 }
