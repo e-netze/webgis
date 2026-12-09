@@ -8,6 +8,12 @@ public class HttpServiceOptions
 {
     public string DefaultClientName { get; set; } = "";
     public string DefaultProxyClientName { get; set; } = "";
+    /// <summary>
+    /// Clients used for hosts marked by <see cref="Abstractions.IUntrustedHostGuard"/>
+    /// (e.g. user-added custom services). Must be registered without automatic redirects.
+    /// </summary>
+    public string UntrustedClientName { get; set; } = "untrusted";
+    public string UntrustedProxyClientName { get; set; } = "untrusted-proxy";
     public bool UseProxy => !String.IsNullOrEmpty(DefaultProxyClientName);
     public string[]? IgnoreProxyServers { get; set; }
     public bool ForceHttps { get; set; }

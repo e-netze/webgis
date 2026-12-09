@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Net.Security;
 using System.Security.Authentication;
 
 using Api.Core.AppCode.Extensions;
@@ -39,7 +40,9 @@ using E.Standard.Security.Cryptography;
 using E.Standard.Security.Cryptography.Abstractions;
 using E.Standard.Security.Cryptography.Extensions.DependencyInjection;
 using E.Standard.Security.Cryptography.Services;
+using E.Standard.Web.Abstractions;
 using E.Standard.Web.Extensions.DependencyInjection;
+using E.Standard.Web.Handlers;
 using E.Standard.Web.Services;
 using E.Standard.WebApp.Abstraction;
 using E.Standard.WebApp.Extensions;
@@ -302,10 +305,58 @@ public class Startup
 
 #pragma warning restore SYSLIB0039
 
+        // user-added custom services (untrusted hosts): no automatic redirects, every hop validated,
+        // connect only to allowed ip addresses (see CustomServiceUrlValidator)
+        services.AddSingleton<IUntrustedHostGuard>(sp => sp.GetRequiredService<CustomServiceUrlValidator>());
+        foreach (var untrustedClientName in new[] { "untrusted", "untrusted-proxy" })
+        {
+            bool viaProxy = untrustedClientName == "untrusted-proxy";
+            if (viaProxy && webProxy == null)
+            {
+                continue;
+            }
+
+            services.AddHttpClient(untrustedClientName, client =>
+            {
+                if (ApiGlobals.HttpClientDefaultTimeoutSeconds > 0)
+                {
+                    client.Timeout = TimeSpan.FromSeconds(ApiGlobals.HttpClientDefaultTimeoutSeconds);
+                }
+            })
+            .ConfigurePrimaryHttpMessageHandler(sp =>
+            {
+                var handler = new SocketsHttpHandler()
+                {
+                    AllowAutoRedirect = false,
+                    SslOptions = new SslClientAuthenticationOptions()
+                    {
+                        RemoteCertificateValidationCallback = E.Standard.Platform.TlsCertificateValidation.ValidateLegacy
+                    }
+                };
+
+                if (viaProxy)
+                {
+                    // the connect callback would only see the proxy: hosts are checked by the redirect handler
+                    handler.Proxy = webProxy;
+                    handler.UseProxy = true;
+                }
+                else
+                {
+                    handler.UseProxy = false;
+                    handler.ConnectCallback = sp.GetRequiredService<IUntrustedHostGuard>().ConnectAsync;
+                }
+
+                return handler;
+            })
+            .AddHttpMessageHandler(sp => new UntrustedRedirectHandler(sp.GetRequiredService<IUntrustedHostGuard>()));
+        }
+
         services.AddHttpService<HttpService>(config =>
         {
             config.DefaultClientName = "default";
             config.DefaultProxyClientName = webProxy != null ? "default-proxy" : null;
+            config.UntrustedClientName = "untrusted";
+            config.UntrustedProxyClientName = "untrusted-proxy";
             config.IgnoreProxyServers = Configuration.WebProxyIgnoresOrNull();
             config.WebProxyInstance = webProxy;
 

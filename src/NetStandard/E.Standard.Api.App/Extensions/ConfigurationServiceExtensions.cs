@@ -412,6 +412,11 @@ static public class ConfigurationServiceExtensions
             .Select(s => s.Trim())
             .Where(s => s.Length > 0)
             .ToArray();
+
+        if (int.TryParse(config[ApiConfigKeys.SecurityCustomServicesMaxRedirects], out int maxRedirects) && maxRedirects >= 0)
+        {
+            options.MaxRedirects = maxRedirects;
+        }
     }
 
     static public void     BindVisFilterSecurityOptions(this IConfiguration config, VisFilterSecurityOptions options)

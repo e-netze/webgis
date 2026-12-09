@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -29,6 +29,7 @@ public class HttpService : IHttpService
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IHttpContextAccessor _contextAccessor;
     private readonly HttpServiceOptions _options;
+    private readonly IUntrustedHostGuard? _untrustedHostGuard;
 
     public HttpService(IHttpClientFactory httpClientFactory,
                        IHttpContextAccessor contextAccessor,
@@ -37,6 +38,15 @@ public class HttpService : IHttpService
         _httpClientFactory = httpClientFactory;
         _contextAccessor = contextAccessor;
         _options = optionsMonitor?.CurrentValue ?? new HttpServiceOptions();
+    }
+
+    public HttpService(IHttpClientFactory httpClientFactory,
+                       IHttpContextAccessor contextAccessor,
+                       IOptionsMonitor<HttpServiceOptions> optionsMonitor,
+                       IUntrustedHostGuard untrustedHostGuard)
+        : this(httpClientFactory, contextAccessor, optionsMonitor)
+    {
+        _untrustedHostGuard = untrustedHostGuard;
     }
 
     #region Get
@@ -62,8 +72,9 @@ public class HttpService : IHttpService
                 try
                 {
 
-                    if (authorization?.ClientCerticate == null &&
-                        authorization?.UseDefaultCredentials != true)
+                    // untrusted hosts never get client certificates or default (windows) credentials
+                    if ((authorization?.ClientCerticate == null &&
+                        authorization?.UseDefaultCredentials != true) || IsUntrustedUrl(url))
                     {
                         var client = Create(url);
                         responseMessage = await client.SendAsync(request, cts.Token);
@@ -441,8 +452,9 @@ public class HttpService : IHttpService
 
                 try
                 {
-                    if (authorization?.ClientCerticate == null &&
-                        authorization?.UseDefaultCredentials != true)
+                    // untrusted hosts never get client certificates or default (windows) credentials
+                    if ((authorization?.ClientCerticate == null &&
+                        authorization?.UseDefaultCredentials != true) || IsUntrustedUrl(url))
                     {
                         var client = Create(url);
                         responseMessage = await client.SendAsync(request, cts.Token);
@@ -684,13 +696,36 @@ public class HttpService : IHttpService
             return _httpClient;
         }
 
-        if (_options.UseProxy && !IgnorProxy(url))
+        bool useProxy = _options.UseProxy && !IgnorProxy(url);
+
+        if (IsUntrustedUrl(url))
+        {
+            return _httpClientFactory.CreateClient(useProxy ? _options.UntrustedProxyClientName : _options.UntrustedClientName);
+        }
+
+        if (useProxy)
         {
             return _httpClientFactory.CreateClient(_options.DefaultProxyClientName);
         }
 
         return _httpClientFactory.CreateClient(_options.DefaultClientName);
     }
+
+    async public Task<bool> IsAllowedFollowUpUrlAsync(string originUrl, string followUpUrl)
+    {
+        if (_untrustedHostGuard == null || !IsUntrustedUrl(PrepareUrl(originUrl)))
+        {
+            return true;
+        }
+
+        return Uri.TryCreate(PrepareUrl(followUpUrl), UriKind.Absolute, out var followUp)
+            && await _untrustedHostGuard.TryAddFollowUpUrlAsync(followUp);
+    }
+
+    private bool IsUntrustedUrl(string url)
+        => _untrustedHostGuard != null
+        && Uri.TryCreate(url, UriKind.Absolute, out var uri)
+        && _untrustedHostGuard.IsUntrusted(uri);
 
     #region Helper
 
