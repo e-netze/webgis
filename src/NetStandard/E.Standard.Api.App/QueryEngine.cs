@@ -104,29 +104,21 @@ public class QueryEngine
 
             if (!String.IsNullOrEmpty(queryItems?["#oid#"]))
             {
-                where.Append(layer.IdFieldName + "=" + queryItems["#oid#"]);
+                where.Append(layer.IdFieldName + "=" + ParseOid(queryItems["#oid#"]));
             }
             else if (!String.IsNullOrEmpty(queryItems?["#oids#"]))
             {
-                where.Append(layer.IdFieldName + " in (" + queryItems["#oids#"] + ")");
-                try
-                {
-                    orderByIds = queryItems["#oids#"].Split(',').Select(o => long.Parse(o)).ToArray();
-                }
-                catch { orderByIds = null; }
+                orderByIds = ParseOids(queryItems["#oids#"]);
+                where.Append(layer.IdFieldName + " in (" + String.Join(",", orderByIds) + ")");
             }
             else if (!String.IsNullOrEmpty(queryItems?["~oid~"]))
             {
-                where.Append(layer.IdFieldName + "=" + queryItems["~oid~"]);
+                where.Append(layer.IdFieldName + "=" + ParseOid(queryItems["~oid~"]));
             }
             else if (!String.IsNullOrEmpty(queryItems?["~oids~"]))
             {
-                where.Append(layer.IdFieldName + " in (" + queryItems["~oids~"] + ")");
-                try
-                {
-                    orderByIds = queryItems["~oids~"].Split(',').Select(o => long.Parse(o)).ToArray();
-                }
-                catch { orderByIds = null; }
+                orderByIds = ParseOids(queryItems["~oids~"]);
+                where.Append(layer.IdFieldName + " in (" + String.Join(",", orderByIds) + ")");
             }
             else if (query.items != null)
             {
@@ -238,7 +230,7 @@ public class QueryEngine
                             }
                             if (!String.IsNullOrEmpty(item.FormatExpression))
                             {
-                                val = String.Format(item.FormatExpression, val);
+                                val = String.Format(item.FormatExpression, EscapeSqlStringLiteral(val));
                                 quote = "";
                             }
                             if (String.IsNullOrEmpty(quote) &&
@@ -284,6 +276,13 @@ public class QueryEngine
                                 method = QueryMethod.Exact;
                                 quote = "'";
                             }
+
+                            // like-methods are only reached with quote == "'" (see above)
+                            if (quote == "'")
+                            {
+                                val = EscapeSqlStringLiteral(val);
+                            }
+
                             switch (method)
                             {
                                 case QueryMethod.Exact:
@@ -757,6 +756,24 @@ public class QueryEngine
 
         return false;
     }
+
+    static internal string EscapeSqlStringLiteral(string value)
+        => value?.Replace("'", "''");
+
+    static internal long ParseOid(string value)
+    {
+        if (!long.TryParse(value?.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out long oid))
+        {
+            throw new ArgumentException($"Invalid object id: {value}");
+        }
+
+        return oid;
+    }
+
+    static internal long[] ParseOids(string value)
+        => value.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(ParseOid)
+                .ToArray();
 
     #endregion
 }
