@@ -6,10 +6,16 @@ namespace E.Standard.Security.Core;
 
 static public class SqlInjection
 {
+    // '-' must be last, otherwise ' -_' would be a range (0x20-0x5F) allowing ;()[]@: etc.
+    public const string DefaultWhiteList = "^[0-9\\p{L} _.,%/#-]{0,120}$";    // \p{L} .... Unicode Letters
 
     static public void ParseBlackList(string term)
     {
         term = term.Trim();
+        if (term.Contains("--"))
+        {
+            throw new InputValidationException("Invalid character sequence (black list)");
+        }
         foreach (char c in "<>='\"?&*".ToCharArray())
         {
             if (term.Contains(c.ToString()))
@@ -19,7 +25,7 @@ static public class SqlInjection
         }
     }
 
-    static public void ParseWhiteList(string term, string whiteList = "^[0-9\\p{L} -_.,%/#]{0,120}$")    // \p{L} .... Unicode Letters
+    static public void ParseWhiteList(string term, string whiteList = DefaultWhiteList)    // \p{L} .... Unicode Letters
     {
         Regex reWhiteList = new Regex(whiteList);
         if (reWhiteList.IsMatch(term))
@@ -32,7 +38,7 @@ static public class SqlInjection
         }
     }
 
-    static public string Parse(string term, string whiteList = "^[0-9\\p{L} -_.,%/#]{0,120}$", bool parse = true)    // \p{L} .... Unicode Letters
+    static public string Parse(string term, string whiteList = DefaultWhiteList, bool parse = true)    // \p{L} .... Unicode Letters
     {
         if (parse)
         {
@@ -42,7 +48,7 @@ static public class SqlInjection
         return term;
     }
 
-    static public string ParsePro(string term, string whiteList = "^[0-9\\p{L} -_.,%/#]{0,120}$", string ignoreCharacters = "", bool parse = true)
+    static public string ParsePro(string term, string whiteList = DefaultWhiteList, string ignoreCharacters = "", bool parse = true)
     {
         if (parse)
         {
@@ -69,7 +75,7 @@ static public class SqlInjection
         return term;
     }
 
-    static public string ParsePro(char separator, string term, string whiteList = "^[0-9\\p{L} -_.,%/#]{0,120}$", string ignoreCharacters = "", bool parse = true)
+    static public string ParsePro(char separator, string term, string whiteList = DefaultWhiteList, string ignoreCharacters = "", bool parse = true)
     {
         var terms = term.Split(separator);
         List<string> parsedTerms = new List<string>();
