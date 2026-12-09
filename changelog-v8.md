@@ -52,6 +52,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   Portal `App` templates (`template`), `AppBuilder/TemplateMeta?template=` and `MapBuilder/Defaults`/`SetDefaults` (`id`)
   now reject names containing `..`, path separators or drive specifiers and restrict the resolved path to the
   respective root directory (new helper `E.Standard.Platform.SafePath`). Template names in subdirectories are no longer supported.
+  - Security: Reflected XSS in OGC/WMS error responses: exception messages (which may contain request
+    values like `service`, `srs`/`crs`) are now HTML-encoded in the `GetFeatureInfo` HTML error
+    output and XML-escaped in the WMS `ServiceExceptionReport` (1.1.1/1.3.0). HTML in custom
+    `etc/ogc/exceptions/*.txt` templates is now shown as text in `GetFeatureInfo` errors.
 
 ## Unreleased
 
