@@ -188,7 +188,7 @@ public class BaseRequestBuilder<T> : IRequestBuilder where T : BaseRequestBuilde
         => Append($"objectIds={string.Join(",", objectIds)}");
 
     protected T WithOrderByFields(string fields)
-        => Append($"orderByFields={fields}");
+        => Append($"orderByFields={System.Net.WebUtility.UrlEncode(fields ?? "")}");
 
     protected T WithOutFields(string outFields)
         => Append($"outFields={outFields}");

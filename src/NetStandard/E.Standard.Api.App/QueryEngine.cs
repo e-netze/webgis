@@ -495,7 +495,7 @@ public class QueryEngine
 
             if (!String.IsNullOrEmpty(orderBy))
             {
-                filter.OrderBy = orderBy;
+                filter.OrderBy = SanitizeOrderBy(orderBy, layer) ?? String.Empty;
             }
 
             #endregion
@@ -765,6 +765,37 @@ public class QueryEngine
 
     static internal string EscapeSqlStringLiteral(string value)
         => value?.Replace("'", "''");
+
+    // only "field [ASC|DESC], ..." with fields known by the layer is allowed; otherwise sorting is ignored
+    static internal string SanitizeOrderBy(string orderBy, ILayer layer)
+    {
+        var items = new System.Collections.Generic.List<string>();
+
+        foreach (var part in orderBy.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var tokens = part.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Length == 0 || tokens.Length > 2)
+            {
+                return null;
+            }
+
+            var field = layer?.Fields?.FindField(tokens[0]);
+            if (field == null)
+            {
+                return null;
+            }
+
+            string direction = tokens.Length == 2 ? tokens[1].ToUpperInvariant() : null;
+            if (direction != null && direction != "ASC" && direction != "DESC")
+            {
+                return null;
+            }
+
+            items.Add(direction == null ? field.Name : $"{field.Name} {direction}");
+        }
+
+        return items.Count > 0 ? String.Join(",", items) : null;
+    }
 
     private static readonly System.Text.RegularExpressions.Regex StrictNumericRegex =
         new System.Text.RegularExpressions.Regex(@"^-?\d+([.,]\d+)?$", System.Text.RegularExpressions.RegexOptions.Compiled);
