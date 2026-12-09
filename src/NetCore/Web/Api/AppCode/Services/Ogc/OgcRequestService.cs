@@ -268,7 +268,7 @@ public class OgcRequestService
 
         if (arguments["request"] == "getfeatureinfo")
         {
-            return controller.PlainView("<div style='font-family:verdana;font-size:8.25pt;background-color:#ffe0e0;border:2px solid red;padding:10px'>" + message.Replace("\n", "<br/>") + "</div>", "text/html");
+            return controller.PlainView("<div style='font-family:verdana;font-size:8.25pt;background-color:#ffe0e0;border:2px solid red;padding:10px'>" + System.Net.WebUtility.HtmlEncode(message ?? String.Empty).Replace("\n", "<br/>") + "</div>", "text/html");
         }
         return controller.PlainView(wmsHelper.WmsException(new Exception(message), arguments), "text/xml");
     }

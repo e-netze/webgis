@@ -1304,6 +1304,7 @@ public class WmsHelper
     public string WmsException(System.Exception ex, NameValueCollection arguments)
     {
         string exString = ex.Message;
+        string escapedMessage = System.Security.SecurityElement.Escape(ex.Message ?? String.Empty);
 
         if (arguments != null && (arguments["version"] == "1.3.0" || arguments["VERSION"] == "1.3.0"))
         {
@@ -1313,7 +1314,7 @@ public class WmsHelper
   xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'
   xsi:schemaLocation='http://www.opengis.net/ogc http://schemas.opengis.net/wms/1.3.0/exceptions_1_3_0.xsd'>
 <ServiceException>" +
-ex.Message +
+escapedMessage +
 @"</ServiceException>
 </ServiceExceptionReport>";
         }
@@ -1324,7 +1325,7 @@ ex.Message +
  'http://www.digitalearth.gov/wmt/xml/exception_1_1_1.dtd'>
 <ServiceExceptionReport version='1.1.1'>
   <ServiceException>" +
-ex.Message +
+escapedMessage +
 @"</ServiceException>
 </ServiceExceptionReport>";
         }
