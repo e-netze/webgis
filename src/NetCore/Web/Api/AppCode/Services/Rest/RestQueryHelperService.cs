@@ -8,6 +8,7 @@ using Api.Core.AppCode.Extensions;
 using Api.Core.AppCode.Mvc;
 
 using E.Standard.Api.App;
+using E.Standard.Api.App.Configuration;
 using E.Standard.Api.App.DTOs;
 using E.Standard.Api.App.Extensions;
 using E.Standard.Api.App.Services;
@@ -33,6 +34,7 @@ using E.Standard.WebMapping.Core.Logging;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace Api.Core.AppCode.Services.Rest;
 
@@ -49,6 +51,7 @@ public class RestQueryHelperService
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly CancellationTokenService _cancellationToken;
     private readonly ICryptoService _crypto;
+    private readonly VisFilterSecurityOptions _visFilterSecurity;
 
     public RestQueryHelperService(RestHelperService restHelper,
                                   HttpRequestContextService httpRequestContext,
@@ -60,8 +63,10 @@ public class RestQueryHelperService
                                   IRequestContext requestContext,
                                   IHttpContextAccessor httpContextAccessor,
                                   CancellationTokenService cancellationToken,
-                                  ICryptoService crypto)
+                                  ICryptoService crypto,
+                                  IOptions<VisFilterSecurityOptions> visFilterSecurity)
     {
+        _visFilterSecurity = visFilterSecurity.Value;
         _restHelper = restHelper;
         _httpRequestContext = httpRequestContext;
         _bridge = bridge;
@@ -828,7 +833,13 @@ public class RestQueryHelperService
         {
             tocVisFilter.CheckSignature(_crypto);
 
-            visFilterClause = visFilterClause.AppendWhereClause(tocVisFilter.TocVisFilterWhereClause());
+            var tocWhereClause = tocVisFilter.TocVisFilterWhereClause();
+            if (_visFilterSecurity.StrictValueValidation)
+            {
+                tocWhereClause.EnsureSafeVisFilterClause();
+            }
+
+            visFilterClause = visFilterClause.AppendWhereClause(tocWhereClause);
         }
 
         var serviceFilters = _cache.GetAllVisFilters(service.Url, ui);
@@ -852,14 +863,22 @@ public class RestQueryHelperService
                         if (serviceFilter != null && serviceFilter.LayerNamesString != null && serviceFilter.LayerNamesString.Split(';').Contains(layer.Name))
                         {
                             string filterClause = serviceFilter.Filter;
-                            foreach (var arg in filter.Arguments)
+                            if (filter.Arguments != null)
                             {
-                                filterClause = filterClause.Replace("[" + arg.Name + "]", arg.Value);
+                                foreach (var arg in filter.Arguments)
+                                {
+                                    filterClause = filterClause.ReplaceVisFilterPlaceholder($"[{arg.Name}]", arg.Value, _visFilterSecurity.StrictValueValidation);
+                                }
                             }
 
                             if (String.IsNullOrWhiteSpace(filterClause))
                             {
                                 continue;
+                            }
+
+                            if (_visFilterSecurity.StrictValueValidation)
+                            {
+                                filterClause.EnsureSafeVisFilterClause();
                             }
 
                             visFilterClause = visFilterClause.AppendWhereClause(filterClause);

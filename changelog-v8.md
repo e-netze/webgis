@@ -249,6 +249,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - Checks live in `E.Standard.Security.Core.VisFilterInjection`; option `VisFilterSecurityOptions`
     (`strict`|`legacy`, default `strict`); `[username]`/`[role-param]` values are not validated.
   - Security report rates `legacy` as a deviation (`SecurityReportRules`).
+  - The same validation now also applies to vis filter arguments (client `filters`) and TOC filters in
+    query, identify and buffer (`RestQueryHelperService.LayerVisFilterClause`), not only to map rendering.
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-visfilter)
 
 - Security: Reflected XSS in the Portal map viewer, MapBuilder and AppBuilder. `category`, `map`, project, page and
