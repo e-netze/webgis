@@ -25,6 +25,7 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 
 - `webgis.deploy` no longer crashes when its output is redirected (e.g. automated updates via scheduled task).
 - `keys.config` is loaded only from the first existing location (shared keys path first, then `_config`); no new random `keys.config` is created anymore if only `_config` contains one.
+- Template and map builder defaults requests no longer allow reading files outside their template/defaults directories (path traversal).
 
 ## 8.26.4903
 

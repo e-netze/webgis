@@ -123,11 +123,14 @@ public class AppBuilderController : PortalBaseController
 
             //try
             //{
-            if (apiApp != null && new FileInfo($"{_urlHelper.AppRootPath()}/_templates/{apiApp.Template}.mta").Exists)
+            string templateMetaPath = apiApp != null
+                ? E.Standard.Platform.SafePath.CombineName($"{_urlHelper.AppRootPath()}/_templates", apiApp.Template, ".mta")
+                : null;
+            if (templateMetaPath != null && new FileInfo(templateMetaPath).Exists)
             {
                 List<ApiAppDTO.Parameter> parameters = new List<ApiAppDTO.Parameter>();
                 foreach (var parameter in JSerializer.Deserialize<ApiAppDTO>(
-                    System.IO.File.ReadAllText($"{_urlHelper.AppRootPath()}/_templates/{apiApp.Template}.mta")).TemplateParameters ?? new ApiAppDTO.Parameter[0])
+                    System.IO.File.ReadAllText(templateMetaPath)).TemplateParameters ?? new ApiAppDTO.Parameter[0])
                 {
                     var appParameter = apiApp.TemplateParameters.Where(m => m.Name == parameter.Name).FirstOrDefault();
                     parameters.Add(parameter);
@@ -167,9 +170,9 @@ public class AppBuilderController : PortalBaseController
 
     public IActionResult TemplateMeta(string id, string template)
     {
-        FileInfo fi = new FileInfo($"{_urlHelper.AppRootPath()}/_templates/{template}.mta");
+        string path = E.Standard.Platform.SafePath.CombineName($"{_urlHelper.AppRootPath()}/_templates", template, ".mta");
 
-        if (fi.Exists)
+        if (path != null && new FileInfo(path) is { Exists: true } fi)
         {
             return PlainView(System.IO.File.ReadAllText(fi.FullName), "application/json; charset=utf-8");
         }
