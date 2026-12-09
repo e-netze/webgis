@@ -12,7 +12,9 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 ### Upgrade notes
 
 - Windows: if both `<app>/_config/keys.config` and a `keys.config` in the configured shared keys path exist and differ, now only the shared one is used (previously some passwords were taken from `_config`). Check the startup log for a `keys.config ... differs` warning and keep only one `keys.config`.
-
+- **Breaking change:** Values for SQL placeholders in database lookup lists (search autocomplete, edit lookup lists) may now only contain letters, digits, spaces and `_ . , % / # -` (no `--`). Allow additional characters per search field via `SqlInjectionWhiteList`, always quote placeholders and prefer MapServer (`#`) or DataLinq lookups.
+  [Docs](https://docs.webgiscloud.com/en/webgis/apps/cms/queries/index.html#cms-queries-lookup-security)
+  [Docs: edit lookup lists](https://docs.webgiscloud.com/en/webgis/apps/cms/editing/fields_domains_db.html#cms-editing-domains-db-security)
 ### New
 
 - Optional rotating security keys (`keys.rotation.config`, managed with the new `webgis.deploy --keys-rotation-*` commands) for cookies, tokens and other short-lived values, reloadable without restart via `/cache/reloadkeys`; without the file nothing changes.

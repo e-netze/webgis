@@ -38,6 +38,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   custom passwords from `_config`), and a new random `keys.config` was created in the shared path if
   only `_config` existed. A warning is logged at startup if a further, differing `keys.config` exists.
   `AppendToDefaultConfigPaths` was renamed to `PrependToDefaultConfigPaths`.
+- Security: `SqlInjection.ParsePro` default whitelist regex fixed (`^[0-9\p{L} _.,%/#-]{0,120}$`).
+  The unescaped `-` in ` -_` formed the range 0x20-0x5F and unintentionally allowed
+  `! $ ( ) + : ; @ [ \ ] ^`. Additionally the sequence `--` is now rejected (blacklist).
+  Affects autocomplete lookups (`Lookup_SqlClause`), edit autocomplete (`EditService`) and
+  edit domain SQL with placeholders (`EditEnvironment`).
+  **!! Breaking Change !!** Input/stored values containing these characters are now rejected
+  (autocomplete: per search field allow characters via `SqlInjectionWhiteList`; edit domain lists
+  with such stored values fail to load). Direct DB lookups are legacy; placeholders must be quoted.
+  [Docs](https://docs.webgiscloud.com/en/webgis/apps/cms/queries/index.html#cms-queries-lookup-security)
+  [Docs: edit lookup lists](https://docs.webgiscloud.com/en/webgis/apps/cms/editing/fields_domains_db.html#cms-editing-domains-db-security)
 
 ## Unreleased
 
