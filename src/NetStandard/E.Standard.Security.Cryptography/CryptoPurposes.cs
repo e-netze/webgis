@@ -48,6 +48,12 @@ public static class CryptoPurposes
     public const string PortalProxyQueryResponse = "portal-proxy-query-response";
 
     /// <summary>
+    /// Encrypted "unix-seconds|username|role1|role2..." (<c>__ui</c>) the portal posts to API <c>rest/toolmethod</c>
+    /// to call tools on behalf of the current portal user. Only valid for a short time.
+    /// </summary>
+    public const string PortalProxyToolUser = "portal-proxy-tool-user";
+
+    /// <summary>
     /// Encrypted json response of the portal <c>securityreport/data</c> endpoint (evaluated portal.config security rules),
     /// read by the security report page of the API.
     /// </summary>

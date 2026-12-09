@@ -462,12 +462,9 @@ public class WebgisApiService
 
         if (currentPortalUser != null)
         {
-            string userName = currentPortalUser.UsernameGroupsString(); // auth.UsernameGroupsString();
-
-            userName = _crypto.EncryptText(userName,
-                (int)CustomPasswords.PortalProxyRequests,
-                CryptoStrength.AES256, true,
-                CryptoResultStringType.Hex);
+            string userName = _crypto.EncryptAuthenticated(
+                $"{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}|{currentPortalUser.UsernameGroupsString()}",
+                CryptoPurposes.PortalProxyToolUser);
 
             string url = $"{_urlHelperService.ApiInternalUrl(request)}/rest/toolmethod";
             string parameters = $"toolId={id.ToLower().Replace("-", ".")}&method={method}";// + "&__ui=" + userName + "&" +
