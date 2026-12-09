@@ -18,6 +18,9 @@ namespace Api.Core.AppCode.Middleware.Authentication;
 
 public class PortalProxyRequestAuthenticationMiddleware
 {
+    // portal and api run on synchronized servers, allow some clock skew
+    private const long MaxTokenAgeSeconds = 300;
+
     private readonly RequestDelegate _next;
 
     public PortalProxyRequestAuthenticationMiddleware(RequestDelegate next)
@@ -37,24 +40,17 @@ public class PortalProxyRequestAuthenticationMiddleware
 
             NameValueCollection nvc = httpContext.Request.FormAndQueryParameters();
 
-            if (!String.IsNullOrWhiteSpace(nvc["__ui"]))  // for webgis5 proxy requests
+            // "unix-seconds|username|role1|role2..."
+            if (!String.IsNullOrWhiteSpace(nvc["__ui"])
+                && crypto.TryDecryptAuthenticated(nvc["__ui"], CryptoPurposes.PortalProxyToolUser, out var userInfo)
+                && userInfo.Split('|') is var keyInfos
+                && keyInfos.Length > 1
+                && long.TryParse(keyInfos[0], out var unixSeconds)
+                && Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - unixSeconds) <= MaxTokenAgeSeconds)
             {
-                string userName = nvc["__ui"];
-                userName = crypto.DecryptText(userName,
-                    (int)CustomPasswords.PortalProxyRequests,
-                    CryptoStrength.AES256);
-
-                string[] keyInfos = userName.Split('|');
-                string privateKey = keyInfos[0];
-                string username = keyInfos.Length > 0 ? keyInfos[0] : String.Empty;
-                string[] userroles = null;
+                string username = keyInfos[1];
+                string[] userroles = keyInfos.Length > 2 ? keyInfos[2..] : null;
                 string task = nvc["__ft"];
-
-                if (keyInfos.Length > 1)  // Groupnames
-                {
-                    userroles = new string[keyInfos.Length - 1];
-                    Array.Copy(keyInfos, 1, userroles, 0, keyInfos.Length - 1);
-                }
 
                 if (!String.IsNullOrWhiteSpace(username))
                 {
