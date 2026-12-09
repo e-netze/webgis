@@ -43,21 +43,36 @@ public class PortalInfoDTO
     public string CacheType { get; set; }
     public string CacheAsideType { get; set; }
 
-    [JsonProperty(PropertyName = "cc_hash")]
+    // Hashes are only exposed to authorized callers (token), see HideHashes()
+    [JsonProperty(PropertyName = "cc_hash", NullValueHandling = NullValueHandling.Ignore)]
     [System.Text.Json.Serialization.JsonPropertyName("cc_hash")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string CryptoCompatibilityHash { get; set; }
 
     [JsonProperty(PropertyName = "c_is_compabile")]
     [System.Text.Json.Serialization.JsonPropertyName("c_is_compabile")]
-    public bool CryptoIsCompatible => this.CryptoCompatibilityHash == this.ApiInfo?.CryptoCompatibilityHash;
+    public bool CryptoIsCompatible { get; set; }
 
-    [JsonProperty(PropertyName = "rk_hash")]
+    [JsonProperty(PropertyName = "rk_hash", NullValueHandling = NullValueHandling.Ignore)]
     [System.Text.Json.Serialization.JsonPropertyName("rk_hash")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string RotationKeysHash { get; set; }
 
     [JsonProperty(PropertyName = "rk_is_compatible")]
     [System.Text.Json.Serialization.JsonPropertyName("rk_is_compatible")]
-    public bool RotationKeysAreCompatible => (this.RotationKeysHash ?? "") == (this.ApiInfo?.RotationKeysHash ?? "");
+    public bool RotationKeysAreCompatible { get; set; }
+
+    public void EvaluateCompatibility()
+    {
+        this.CryptoIsCompatible = this.CryptoCompatibilityHash == this.ApiInfo?.CryptoCompatibilityHash;
+        this.RotationKeysAreCompatible = (this.RotationKeysHash ?? "") == (this.ApiInfo?.RotationKeysHash ?? "");
+    }
+
+    public void HideHashes()
+    {
+        this.CryptoCompatibilityHash = this.RotationKeysHash = null;
+        this.ApiInfo?.HideHashes();
+    }
 
     [JsonProperty(PropertyName = "headers", NullValueHandling = NullValueHandling.Ignore)]
     [System.Text.Json.Serialization.JsonPropertyName("headers")]

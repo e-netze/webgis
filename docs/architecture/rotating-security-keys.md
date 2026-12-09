@@ -105,7 +105,8 @@ step-by-step guide for operators: https://docs.webgiscloud.com/en/webgis/annex/r
 ## Pitfalls / things to watch
 
 - All instances that exchange encrypted data (API, Portal, CMS, other instances of the organization for CMS upload)
-  need the **same** file; compare `rk_hash` via `/instance/info`.
+  need the **same** file; compare `rk_hash` via `/instance/info` (hashes are only returned with a valid
+  `token`, e.g. via the "Portal Info" tile on the API subscriber page; anonymous callers only get `rk_is_compatible`).
 - An invalid file throws at startup; `Reload()` throws and keeps the old snapshot. `RotationKeysFile.Read` wraps
   decrypt/parse errors in an `InvalidOperationException` naming the file, so admins see what is broken.
 - A leaked `DefaultPassword` still exposes persisted values - rotation only protects short-lived ones.

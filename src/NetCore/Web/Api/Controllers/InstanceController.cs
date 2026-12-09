@@ -10,6 +10,7 @@ using E.Standard.Custom.Core.Abstractions;
 using E.Standard.Security.Cryptography.Abstractions;
 using E.Standard.Security.Cryptography.Services;
 using E.Standard.Web.Abstractions;
+using E.Standard.WebApp.Options;
 using E.Standard.WebGIS.Core;
 using E.Standard.WebGIS.Core.Models;
 using E.Standard.WebMapping.Core.Abstraction;
@@ -35,6 +36,8 @@ public class InstanceController : ApiBaseController
     private readonly IUsagePerformanceLogger _usagePerformanceLogger;
     private readonly IRequestContext _requestContext;
     private readonly IRotatingKeyRing _keyRing;
+    private readonly JwtAccessTokenService _tokenService;
+    private readonly SecurityOptions _securityOptions;
 
     public InstanceController(ILogger<InstanceController> logger,
                               UrlHelperService urlHelper,
@@ -49,10 +52,14 @@ public class InstanceController : ApiBaseController
                               IUsagePerformanceLogger usagePerformanceLogger,
                               IRequestContext requestContext,
                               IRotatingKeyRing keyRing,
+                              JwtAccessTokenService tokenService,
+                              IOptions<SecurityOptions> securityOptions,
                               IEnumerable<ICustomApiService> customServices = null)
         : base(logger, urlHelper, http, customServices)
     {
         _keyRing = keyRing;
+        _tokenService = tokenService;
+        _securityOptions = securityOptions.Value;
         _logger = logger;
         _cache = cache;
         _apiConfig = apiConfig;
@@ -70,7 +77,7 @@ public class InstanceController : ApiBaseController
         return ViewResult();
     }
 
-    async public Task<IActionResult> Info()
+    async public Task<IActionResult> Info(string token = "")
     {
         if (_cache.CacheInfo.CmsCount == 0)
         {
@@ -85,12 +92,35 @@ public class InstanceController : ApiBaseController
             RotationKeysHash = _keyRing.Current.Fingerprint
         };
 
+        // Hashes are derived from the configured secrets => only for authorized callers (e.g. the portal)
+        if (!IsAuthorizedToken(token))
+        {
+            apiInfo.HideHashes();
+        }
+
         if (Request.Query["f"] == "json" || Request.Query["f"] == "pjson")
         {
             return await JsonObject(apiInfo);
         }
 
         return ViewResult(apiInfo);
+    }
+
+    private bool IsAuthorizedToken(string token)
+    {
+        if (string.IsNullOrEmpty(token))
+        {
+            return false;
+        }
+
+        try
+        {
+            return _securityOptions.EndpointAuthorizationBearerUsername.Equals(_tokenService.ValidateToken(token)?.Identity?.Name);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public IActionResult Logging()
