@@ -149,6 +149,7 @@ public class ApiConfigKeys
     public const string SecurityAddCustomServiceHostBlacklist = ConfigurationSectionName + ":security-add-custom-services-host-blacklist";
     public const string SecurityAllowCustomServices = ConfigurationSectionName + ":security:allow-custom-services";
     public const string SecurityCustomServicesAllowHosts = ConfigurationSectionName + ":security:custom-services-allow-hosts";
+    public const string SecurityCustomServicesMaxRedirects = ConfigurationSectionName + ":security:custom-services-max-redirects";
     public const string SecurityVisFilterValueValidation = ConfigurationSectionName + ":security:visfilter-value-validation";
 
     public const string SupportedLanguages = ConfigurationSectionName + ":supported-languages";

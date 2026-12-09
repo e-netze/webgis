@@ -32,15 +32,6 @@ static public class HttpServiceExtensions
                     }
                 }
             }
-            if (!String.IsNullOrEmpty(outputPath))
-            {
-                filename = outputPath + @"\" + imageUrl.FileTitleFromUriString();
-                FileInfo fi = new FileInfo(filename);
-                if (fi.Exists)
-                {
-                    return await fi.FullName.ImageFromUri(httpService);
-                }
-            }
             if (!String.IsNullOrEmpty(imageUrl))
             {
                 return await httpService.GetImageAsync(imageUrl);
@@ -72,20 +63,12 @@ static public class HttpServiceExtensions
                     }
                 }
             }
-            if (outputPath != "")
-            {
-                filename = Path.Combine(outputPath, imageUrl.FileTitleFromUriString());
-                FileInfo fi = new FileInfo(filename);
-                if (fi.Exists)
-                {
-                    return fi.FullName;
-                }
-            }
+            // never reuse an existing file in the output folder by a name derived from the (remote) url:
+            // the merger deletes downloaded images afterwards, so always download to a new unique file
             if (imageUrl != "")
             {
-                //var stream = await DownloadImgBytesAsync(imageUrl);
                 var stream = new MemoryStream(await httpService.GetDataAsync(imageUrl));
-                filename = Path.Combine(outputPath, imageUrl.FileTitleFromUriString());
+                filename = Path.Combine(outputPath, $"dl_{Guid.NewGuid():N}{SafeImageExtension(imageUrl)}");
 
                 await stream.SaveOrUpload(filename);
                 return filename;
@@ -97,5 +80,14 @@ static public class HttpServiceExtensions
         }
 
         return String.Empty;
+    }
+
+    private static string SafeImageExtension(string imageUrl)
+    {
+        string ext = Path.GetExtension(imageUrl.FileTitleFromUriString())?.ToLowerInvariant();
+
+        return ext is ".png" or ".jpg" or ".jpeg" or ".gif" or ".bmp" or ".tif" or ".tiff" or ".webp"
+            ? ext
+            : ".png";
     }
 }

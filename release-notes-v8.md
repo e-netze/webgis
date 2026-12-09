@@ -27,6 +27,7 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 - `keys.config` is loaded only from the first existing location (shared keys path first, then `_config`); no new random `keys.config` is created anymore if only `_config` contains one.
 - Template and map builder defaults requests no longer allow reading files outside their template/defaults directories (path traversal).
 - WMS error responses (`GetFeatureInfo` HTML and `ServiceExceptionReport` XML) now encode the error message, preventing reflected cross-site scripting.
+- User-added custom services can no longer reach internal addresses via redirects, DNS rebinding or image links in the service response; redirects are validated per hop (max. `security:custom-services-max-redirects`, default 5).
 ## 8.26.4903
 
 ### Upgrade notes

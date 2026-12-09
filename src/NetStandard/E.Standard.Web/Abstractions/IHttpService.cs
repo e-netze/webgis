@@ -77,4 +77,11 @@ public interface IHttpService
     bool Legacy_AlwaysDownloadFrom(string filename);
 
     HttpClient Create(string url);
+
+    /// <summary>
+    /// Checks a url taken from a service response (e.g. an image <c>href</c>). If the origin is an
+    /// untrusted host, the follow-up url must pass the same SSRF checks and is then guarded too.
+    /// Always true for trusted (configured) origins.
+    /// </summary>
+    Task<bool> IsAllowedFollowUpUrlAsync(string originUrl, string followUpUrl);
 }

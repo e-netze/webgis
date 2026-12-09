@@ -278,9 +278,9 @@ public class WmsService : IMapService2,
 
                 this.ServiceDescription = capsHelper.GetServiceDescription();
 
-                _onlineResourceGetMap = capsHelper.GetMapOnlineResouce.OrTake(_server);
-                _onlineResourceGetFeatureInfo = capsHelper.GetFeatureInfoOnlineResouce.OrTake(_server);
-                _onlineResourceGetLegendGraphic = capsHelper.GetLegendGraphicOnlineResource.OrTake(_server);
+                _onlineResourceGetMap = await AllowedOnlineResourceAsync(requestContext, capsHelper.GetMapOnlineResouce);
+                _onlineResourceGetFeatureInfo = await AllowedOnlineResourceAsync(requestContext, capsHelper.GetFeatureInfoOnlineResouce);
+                _onlineResourceGetLegendGraphic = await AllowedOnlineResourceAsync(requestContext, capsHelper.GetLegendGraphicOnlineResource);
 
                 #region Layers
 
@@ -849,6 +849,18 @@ public class WmsService : IMapService2,
     #endregion
 
     #region Helper
+
+    // capabilities of untrusted (custom) services may point to any host: fall back to the service url
+    async private Task<string> AllowedOnlineResourceAsync(IRequestContext requestContext, string onlineResource)
+    {
+        if (String.IsNullOrEmpty(onlineResource)
+            || !await requestContext.Http.IsAllowedFollowUpUrlAsync(_server, onlineResource))
+        {
+            return _server;
+        }
+
+        return onlineResource;
+    }
 
     internal string AppendToUrl(string url, string parameters, bool replaceKeys = true)
     {

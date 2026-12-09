@@ -56,6 +56,21 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
     values like `service`, `srs`/`crs`) are now HTML-encoded in the `GetFeatureInfo` HTML error
     output and XML-escaped in the WMS `ServiceExceptionReport` (1.1.1/1.3.0). HTML in custom
     `etc/ogc/exceptions/*.txt` templates is now shown as text in `GetFeatureInfo` errors.
+- Security: SSRF protection of user-added custom services (`security:allow-custom-services`) could
+  be bypassed via redirects, DNS rebinding and image `href`s from the service response.
+  - Validated custom service hosts are marked as untrusted; `HttpService` sends requests to them via
+    new `untrusted` http clients: no automatic redirects (every hop is validated like the service url,
+    new `api.config` key `security:custom-services-max-redirects`, default 5) and connect only to
+    public ip addresses (unless listed in `security:custom-services-allow-hosts`). They never get
+    client certificates or default (Windows) credentials.
+  - Hosts of services configured in the CMS are never marked as untrusted
+    (`CacheService.IsConfiguredServiceHost`), so CMS services behave as before even if a custom
+    service on the same host is added.
+  - AGS `export`/`exportImage` `href`s and WMS capabilities `OnlineResource` urls of untrusted
+    services must pass the same check (`IHttpService.IsAllowedFollowUpUrlAsync`); otherwise the
+    image is rejected or the service url is used.
+  - Downloaded images are always saved under a new unique name; an existing file in the output
+    folder with a name derived from the url is no longer reused (and then deleted) by the image merger.
 
 ## Unreleased
 

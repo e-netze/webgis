@@ -674,6 +674,33 @@ public class CacheService
         return services.ToArray();
     }
 
+    /// <summary>
+    /// Hosts of all services configured in the (non custom) CMS documents, regardless of authorization.
+    /// </summary>
+    public bool IsConfiguredServiceHost(string host)
+    {
+        if (String.IsNullOrEmpty(host))
+        {
+            return false;
+        }
+
+        foreach (var cmsCacheItem in CacheInstanceItems.Values.ToArray().Where(c => c != null && c.IsCustom == false))
+        {
+            foreach (var authService in cmsCacheItem._mapServices.Values.ToArray())
+            {
+                var server = authService?.ObjectIgnoreAuthorization?.Server;
+                if (!String.IsNullOrEmpty(server)
+                    && Uri.TryCreate(server.Trim(), UriKind.Absolute, out var uri)
+                    && host.Equals(uri.DnsSafeHost, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public string ServiceCmsTocName(string id)
     {
         var cmsCacheItem = GetCmsCacheItem(id, null);

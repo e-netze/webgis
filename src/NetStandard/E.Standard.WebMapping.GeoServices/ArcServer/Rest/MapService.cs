@@ -735,6 +735,11 @@ public class MapService : IMapService2,
                     var scale = jsonResult.Scale;
 
                     pLogger.Success = true;
+                    if (!String.IsNullOrEmpty(jsonResult.Href)
+                        && !await requestContext.Http.IsAllowedFollowUpUrlAsync(this.Server, jsonResult.Href))
+                    {
+                        return new ErrorResponse(this.Map.Services.IndexOf(this), this.ID, "Export map: image href is not allowed", String.Empty);
+                    }
                     if (!String.IsNullOrEmpty(jsonResult.Href))
                     {
                         string imageUrl = requestContext.Http.ApplyUrlOutputRedirection(jsonResult.Href);
@@ -1002,6 +1007,11 @@ public class MapService : IMapService2,
                     var scale = jsonResult.Scale;
 
                     pLogger.Success = true;
+                    if (!String.IsNullOrEmpty(jsonResult.Href)
+                        && !await requestContext.Http.IsAllowedFollowUpUrlAsync(this.Server, jsonResult.Href))
+                    {
+                        return new ErrorResponse(this.Map.Services.IndexOf(this), this.ID, "Export map: image href is not allowed", String.Empty);
+                    }
                     if (!String.IsNullOrEmpty(jsonResult.Href))
                     {
                         string imageUrl = requestContext.Http.ApplyUrlOutputRedirection(jsonResult.Href);

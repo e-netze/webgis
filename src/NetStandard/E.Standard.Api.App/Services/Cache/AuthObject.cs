@@ -16,6 +16,8 @@ public class AuthObject<T>
         _authNode = authNode;
     }
 
+    internal T ObjectIgnoreAuthorization => _object;
+
     public T QueryObject(CmsDocument.UserIdentification cmsui)
     {
         //if (cmsui == null && _authNode != null)

@@ -359,6 +359,12 @@ public class ImageServerService : IMapService2,
                     () => authHandler.TryGetAsync(this, url));
                 var jsonResult = JSerializer.Deserialize<JsonExportResponse>(responseString);
 
+                if (!String.IsNullOrEmpty(jsonResult.Href)
+                    && !await requestContext.Http.IsAllowedFollowUpUrlAsync(this.Server, jsonResult.Href))
+                {
+                    return new ErrorResponse(_map.Services.IndexOf(this), this.ID, "Export image: image href is not allowed", String.Empty);
+                }
+
                 if (!String.IsNullOrEmpty(jsonResult.Href))
                 {
                     if (_map.DisplayRotation != 0)
