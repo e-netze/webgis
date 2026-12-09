@@ -1537,8 +1537,9 @@ public class RestPrintHelperService
                     {
                         #region Custom Selection (from json file, eg buffer)
 
-                        FileInfo fi = new FileInfo($"{_urlHelper.OutputPath()}/{selectionDefinition.CustomId}.json");
-                        if (fi.Exists)
+                        string customFilePath = E.Standard.Platform.SafePath.CombineName(_urlHelper.OutputPath(), selectionDefinition.CustomId, ".json");
+                        FileInfo fi = customFilePath != null ? new FileInfo(customFilePath) : null;
+                        if (fi?.Exists == true)
                         {
                             var geoJsonFeatures = JSerializer.Deserialize<FeaturesDTO>(await File.ReadAllTextAsync(fi.FullName));
                             if (geoJsonFeatures?.features != null)
