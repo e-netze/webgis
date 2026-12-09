@@ -79,8 +79,16 @@ public class InstanceController : PortalBaseController
             RotationKeysHash = _keyRing.Current.Fingerprint
         };
 
-        if (!string.IsNullOrEmpty(token)
-            && _securityOptions.EndpointAuthorizationBearerUsername.Equals(_tokenService.ValidateToken(token)?.Identity?.Name))
+        info.EvaluateCompatibility();
+
+        var isAuthorized = IsAuthorizedToken(token);
+        if (!isAuthorized)
+        {
+            // Hashes are derived from the configured secrets => only for authorized callers
+            info.HideHashes();
+        }
+
+        if (isAuthorized)
         {
             info.Headers = new Dictionary<string, string>();
 
@@ -96,5 +104,22 @@ public class InstanceController : PortalBaseController
         }
 
         return ViewResult(info);
+    }
+
+    private bool IsAuthorizedToken(string token)
+    {
+        if (string.IsNullOrEmpty(token))
+        {
+            return false;
+        }
+
+        try
+        {
+            return _securityOptions.EndpointAuthorizationBearerUsername.Equals(_tokenService.ValidateToken(token)?.Identity?.Name);
+        }
+        catch
+        {
+            return false;
+        }
     }
 }

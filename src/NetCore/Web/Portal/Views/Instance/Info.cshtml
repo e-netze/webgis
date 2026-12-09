@@ -37,11 +37,14 @@ else
 @if(Model.CryptoIsCompatible) {
     <div style="color:green">Compatible with API Instance</div>
 } else {
-    <div style="color:red">Warning - Not vompatible with API Instance: @Model.ApiInfo?.CryptoCompatibilityHash</div>
+    <div style="color:red">Warning - Not compatible with API Instance@(string.IsNullOrEmpty(Model.ApiInfo?.CryptoCompatibilityHash) ? "" : ": " + Model.ApiInfo.CryptoCompatibilityHash)</div>
 }
-<div>Rotation keys: @(string.IsNullOrEmpty(Model.RotationKeysHash) ? "none" : Model.RotationKeysHash)</div>
+@if (!string.IsNullOrEmpty(Model.RotationKeysHash))
+{
+    <div>Rotation keys: @Model.RotationKeysHash</div>
+}
 @if(Model.RotationKeysAreCompatible) {
     <div style="color:green">Rotation keys match API Instance</div>
 } else {
-    <div style="color:red">Warning - Rotation keys differ from API Instance: @(string.IsNullOrEmpty(Model.ApiInfo?.RotationKeysHash) ? "none" : Model.ApiInfo.RotationKeysHash)</div>
+    <div style="color:red">Warning - Rotation keys differ from API Instance@(string.IsNullOrEmpty(Model.ApiInfo?.RotationKeysHash) ? "" : ": " + Model.ApiInfo.RotationKeysHash)</div>
 }

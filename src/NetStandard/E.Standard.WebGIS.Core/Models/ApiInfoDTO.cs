@@ -40,13 +40,21 @@ public class ApiInfoDTO
     [System.Text.Json.Serialization.JsonPropertyName("cache")]
     public CacheInfo Cache { get; set; }
 
-    [JsonProperty(PropertyName = "cc_hash")]
+    // Hashes are only exposed to authorized callers (token)
+    [JsonProperty(PropertyName = "cc_hash", NullValueHandling = NullValueHandling.Ignore)]
     [System.Text.Json.Serialization.JsonPropertyName("cc_hash")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string CryptoCompatibilityHash { get; set; }
 
-    [JsonProperty(PropertyName = "rk_hash")]
+    [JsonProperty(PropertyName = "rk_hash", NullValueHandling = NullValueHandling.Ignore)]
     [System.Text.Json.Serialization.JsonPropertyName("rk_hash")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string RotationKeysHash { get; set; }
+
+    public void HideHashes()
+    {
+        this.CryptoCompatibilityHash = this.RotationKeysHash = null;
+    }
 
     #region Classes
 

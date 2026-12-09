@@ -12,6 +12,8 @@ using E.Standard.Json;
 using E.Standard.Security.App.Json;
 using E.Standard.Security.Cryptography;
 using E.Standard.Security.Cryptography.Abstractions;
+using E.Standard.Security.Cryptography.Services;
+using E.Standard.WebApp.Options;
 using E.Standard.WebGIS.Core;
 using E.Standard.WebGIS.Core.Models;
 using E.Standard.WebGIS.Core.Serialization;
@@ -33,6 +35,8 @@ public class WebgisApiService
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ICryptoService _crypto;
     private readonly ApplicationSecurityConfig _appSecurityConfig;
+    private readonly JwtAccessTokenService _tokenService;
+    private readonly SecurityOptions _securityOptions;
 
     public WebgisApiService(
         ILogger<WebgisApiService> logger,
@@ -41,8 +45,12 @@ public class WebgisApiService
         InMemoryPortalAppCache cache,
         IHttpClientFactory httpClientFactory,
         ICryptoService crypto,
-        IOptions<ApplicationSecurityConfig> appSecurityConfig)
+        IOptions<ApplicationSecurityConfig> appSecurityConfig,
+        JwtAccessTokenService tokenService,
+        IOptions<SecurityOptions> securityOptions)
     {
+        _tokenService = tokenService;
+        _securityOptions = securityOptions.Value;
         _logger = logger;
         _config = config;
         _urlHelperService = urlHelperService;
@@ -84,7 +92,9 @@ public class WebgisApiService
         try
         {
             var httpClient = _httpClientFactory.CreateClient("default");
-            var httpResponseMessage = await httpClient.GetAsync(_urlHelperService.ApiInternalUrl(request) + "/instance/info?f=json");
+            // short-living token => the api also returns its crypto/rotation-key hashes (compatibility check)
+            var token = _tokenService.GenerateToken(_securityOptions.EndpointAuthorizationBearerUsername, 1);
+            var httpResponseMessage = await httpClient.GetAsync($"{_urlHelperService.ApiInternalUrl(request)}/instance/info?f=json&token={Uri.EscapeDataString(token)}");
             var data = await httpResponseMessage.Content.ReadAsStringAsync();
 
             if (String.IsNullOrEmpty(data))
