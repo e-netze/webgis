@@ -167,7 +167,8 @@
         return html;
     };
 
-    // Builds a safe link ($) from untrusted html containing an <a> tag. Only href, target and the text are taken over.
+    // Builds a safe link ($) from untrusted html containing an <a> tag. Only href, target, the text
+    // and a single (rebuilt) <img> (src, width, height) are taken over.
     this.buildSafeLink = function (html, options) {
         options = $.extend({ allowedSchemes: ['http:', 'https:'] }, options);
 
@@ -176,19 +177,31 @@
             return null;
         }
 
+        var isAllowedUrl = function (url) {
+            try {
+                return options.allowedSchemes.indexOf(new URL(url, window.location.href).protocol) >= 0;
+            } catch (e) {
+                return false;
+            }
+        };
+
         var href = a.getAttribute('href') || '';
         var target = a.getAttribute('target') || '';
         var label = a.textContent;
+        var $img = buildSafeLinkImage(a.querySelector('img'), isAllowedUrl);
 
-        var safe = false;
-        try {
-            safe = options.allowedSchemes.indexOf(new URL(href, window.location.href).protocol) >= 0;
-        } catch (e) { }
-        if (!safe) {
-            return $('<span>').text(label);
+        var withContent = function ($element) {
+            if ($img) {
+                $element.append($img);
+            }
+            return $element.append(document.createTextNode(label));
+        };
+
+        if (!isAllowedUrl(href)) {
+            return withContent($('<span>'));
         }
 
-        var $link = $('<a>').text(label).attr('href', href);
+        var $link = withContent($('<a>')).attr('href', href);
 
         if (options.asHtml && (target === 'dialog' || target === 'datalinq_pdf_report')) {
             // html strings can't carry listeners => data attributes + one delegated handler
@@ -215,6 +228,32 @@
         }
 
         return $link;
+    };
+
+    var buildSafeLinkImage = function (img, isAllowedUrl) {
+        var src = img ? (img.getAttribute('src') || '').trim() : '';
+        if (!src || !isAllowedUrl(src)) {
+            return null;
+        }
+
+        var size = function (name) {
+            var value = parseInt(img.style[name] || img.getAttribute(name), 10);
+            return value > 0 && value <= 1000 ? value + 'px' : '';
+        };
+
+        var height = size('height');
+
+        // max-* limits images without explicit size (e.g. large originals) to keep the table layout intact
+        return $('<img>')
+            .attr({ src: src, alt: '' })
+            .css({
+                width: size('width'),
+                height: height,
+                maxWidth: '100%',
+                maxHeight: height ? '' : '200px',
+                marginRight: '8px',
+                verticalAlign: 'sub'
+            });
     };
 
     var _safeLinkHandlersRegistered = false;

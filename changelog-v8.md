@@ -87,6 +87,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
     image is rejected or the service url is used.
   - Downloaded images are always saved under a new unique name; an existing file in the output
     folder with a name derived from the url is no longer reused (and then deleted) by the image merger.
+- Query result table / feature info popup: images in hotlinks (CMS hotlink column with image
+  expression) were no longer shown since 8.26.4801 (DOM XSS fix, `webgis.buildSafeLink`).
+  - `webgis.buildSafeLink` now additionally takes over a single `<img>` inside the link: it is
+    rebuilt with only `src` (`http:`/`https:`/relative), `width`/`height` (1-1000px) and fixed
+    styles; all other attributes are dropped. Images without explicit size are limited to
+    `max-width:100%`/`max-height:200px`.
+  [Issue #540](https://github.com/e-netze/webgis-community/issues/540)
 
 ## Unreleased
 
