@@ -23,6 +23,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -249,7 +250,7 @@ public class PortalBaseController : Controller/*, IPortalBaseController<IActionR
 
     protected new void SignOut()
     {
-        Response.Cookies.Delete(WebgisCookieService.AuthCookieName);
+        HttpContext.RequestServices.GetRequiredService<WebgisCookieService>().SignOut(HttpContext);
     }
 
     protected string CurrentUrl()

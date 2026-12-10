@@ -340,6 +340,11 @@ public class Startup
             logger.LogWarning("SECURITY: add-cors-origins-for-{Policy} contains '~' - every request origin is allowed (with credentials). Use for testing only, never in production!", policy);
         }
 
+        if (keyValueCache.KeyValueCacheType == typeof(E.Standard.Caching.DummyCache))
+        {
+            logger.LogWarning("No cache-provider configured in portal.config: portal login sessions can't be stored, users can't log in. Configure the same cache-provider as in api.config.");
+        }
+
         //if (Environment.IsDevelopment())
         //{
         //    //app.UseBrowserLink();

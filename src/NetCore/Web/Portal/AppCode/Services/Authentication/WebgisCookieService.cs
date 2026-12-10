@@ -1,14 +1,18 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 
+using E.Standard.Caching.Services;
 using E.Standard.Custom.Core.Abstractions;
 using E.Standard.Json;
 using E.Standard.Security.Cryptography.Abstractions;
 using E.Standard.WebGIS.Core;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using Newtonsoft.Json;
@@ -18,34 +22,47 @@ using Portal.Core.AppCode.Extensions;
 
 namespace Portal.Core.AppCode.Services.Authentication;
 
+/// <summary>
+/// The portal auth cookie only references a server-side session (KeyValueCache).
+/// User, auth type and roles are stored in the session; logout removes the session.
+/// </summary>
 public class WebgisCookieService
 {
-    private const string CookieVersionPrefix = "v2.";
+    private const string CookieVersionPrefix = "v3.";
     private const string CookiePurpose = "portal-auth-cookie";
+    private const string SessionPurpose = "portal-auth-session";
+    private const string SessionCacheKeyPrefix = "portal-auth-session:";
+    private const string SessionChunksValuePrefix = "chunks:";
 
     private readonly IEnumerable<IPortalAuthenticationService> _authenticationServices;
     private readonly UrlHelperService _urlHelper;
     private readonly ICryptoService _crypto;
+    private readonly KeyValueCacheService _keyValueCache;
     private readonly PortalSecurityOptions _securityOptions;
+    private readonly ILogger<WebgisCookieService> _logger;
 
     internal const string AuthCookieName = E.Standard.WebMapping.Core.Web.Const.WebgisPortalCookieName;
 
     public WebgisCookieService(UrlHelperService urlHelper,
                                IEnumerable<IPortalAuthenticationService> authenticationServices,
                                ICryptoService crypto,
-                               IOptions<PortalSecurityOptions> securityOptions)
+                               KeyValueCacheService keyValueCache,
+                               IOptions<PortalSecurityOptions> securityOptions,
+                               ILogger<WebgisCookieService> logger)
     {
         _authenticationServices = authenticationServices;
         _urlHelper = urlHelper;
         _crypto = crypto;
+        _keyValueCache = keyValueCache;
         _securityOptions = securityOptions.Value;
+        _logger = logger;
     }
 
     async public Task<PortalUser> TryGetCookieUser(HttpContext context, string cookieValue = null)
     {
         try
         {
-            var data = GetCookieData(context, cookieValue);
+            var data = GetSessionData(context, cookieValue);
             if (data == null)
             {
                 if ((cookieValue ?? context.Request.Cookies[AuthCookieName]) != null)
@@ -87,7 +104,10 @@ public class WebgisCookieService
         {
             context.Response.Cookies.Delete(AuthCookieName);
         }
-        catch { }
+        catch (Exception ex)   // e.g. KeyValueCache not reachable => not logged in (fail closed), keep the cookie
+        {
+            _logger.LogWarning(ex, "Portal auth session could not be validated");
+        }
 
         return null;
     }
@@ -101,8 +121,12 @@ public class WebgisCookieService
         string[] userRoles = null,
         DateTimeOffset? expires = null)
     {
-        var data = new CookieData()
+        // a new session id for every login (session fixation); the previous session of this browser is removed
+        TryRemoveSession(context.Request.Cookies[AuthCookieName]);
+
+        var data = new SessionData()
         {
+            SessionId = CreateSessionId(),
             Value = userName,
             AuthType = (int)authType,
             Displayname = displayName,
@@ -114,7 +138,16 @@ public class WebgisCookieService
             data.Expires = expires.Value.UtcTicks;
         }
 
-        string cookieValue = CookieVersionPrefix + _crypto.EncryptAuthenticated(JSerializer.Serialize(data), CookiePurpose);
+        StoreSession(data);
+
+        var ticket = new CookieTicket()
+        {
+            SessionId = data.SessionId,
+            Generation = _securityOptions.AuthCookieGeneration ?? String.Empty,
+            Expires = data.Expires
+        };
+
+        string cookieValue = CookieVersionPrefix + _crypto.EncryptAuthenticated(JSerializer.Serialize(ticket), CookiePurpose);
 
         var options = new CookieOptions()
         {
@@ -141,6 +174,20 @@ public class WebgisCookieService
     public bool HasAuthCookie(HttpContext context)
     {
         return context.Request.Cookies[AuthCookieName] != null;
+    }
+
+    public void SignOut(HttpContext context)
+    {
+        try
+        {
+            TryRemoveSession(context.Request.Cookies[AuthCookieName]);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Portal auth session could not be removed on logout");
+        }
+
+        context.Response.Cookies.Delete(AuthCookieName);
     }
 
     //public string GetAuthCookieUsername(HttpContext context)
@@ -176,48 +223,183 @@ public class WebgisCookieService
 
     #region Helpers
 
-    private CookieData GetCookieData(HttpContext context, string cookieValue = null)
+    private SessionData GetSessionData(HttpContext context, string cookieValue = null)
     {
-        cookieValue = cookieValue ?? context.Request.Cookies[AuthCookieName];
-        if (cookieValue == null)
+        var ticket = ReadTicket(cookieValue ?? context.Request.Cookies[AuthCookieName]);
+        if (ticket == null)
         {
             return null;
         }
 
-        string dataString;
-
-        if (cookieValue.StartsWith(CookieVersionPrefix, StringComparison.Ordinal))
+        if (ticket.IsExpired || ticket.Generation != (_securityOptions.AuthCookieGeneration ?? String.Empty))
         {
-            if (!_crypto.TryDecryptAuthenticated(cookieValue.Substring(CookieVersionPrefix.Length), CookiePurpose, out dataString))
+            RemoveSession(ticket.SessionId);
+            return null;
+        }
+
+        var data = LoadSession(ticket.SessionId);
+        if (data != null && data.IsExpired)
+        {
+            // fs/db caches do not (reliably) remove expired entries
+            RemoveSession(ticket.SessionId);
+            return null;
+        }
+
+        return data;
+    }
+
+    // v2. and legacy (AES-CBC) cookies are not accepted: there is no server-side session for them
+    private CookieTicket ReadTicket(string cookieValue)
+    {
+        if (cookieValue == null
+            || !cookieValue.StartsWith(CookieVersionPrefix, StringComparison.Ordinal)
+            || !_crypto.TryDecryptAuthenticated(cookieValue.Substring(CookieVersionPrefix.Length), CookiePurpose, out var ticketString))
+        {
+            return null;
+        }
+
+        var ticket = JSerializer.Deserialize<CookieTicket>(ticketString);
+
+        return String.IsNullOrEmpty(ticket?.SessionId) ? null : ticket;
+    }
+
+    private void TryRemoveSession(string cookieValue)
+    {
+        try
+        {
+            var ticket = ReadTicket(cookieValue);
+            if (ticket != null)
+            {
+                RemoveSession(ticket.SessionId);
+            }
+        }
+        catch (E.Standard.Security.Cryptography.Exceptions.CryptographyException) { }
+    }
+
+    private static string CreateSessionId()
+        => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+
+    private static string SessionCacheKey(string sessionId) => SessionCacheKeyPrefix + sessionId;
+
+    private void StoreSession(SessionData data)
+    {
+        string key = SessionCacheKey(data.SessionId);
+        string payload = _crypto.EncryptAuthenticated(JSerializer.Serialize(data), SessionPurpose);
+        double expireSeconds = Math.Max(1, (new DateTime(data.Expires, DateTimeKind.Utc) - DateTime.UtcNow).TotalSeconds);
+        int maxChunkSize = _keyValueCache.MaxChunkSize;
+
+        if (payload.Length <= maxChunkSize)
+        {
+            _keyValueCache.Set(key, payload, expireSeconds);
+            return;
+        }
+
+        // eg. DbCache: values are limited => split into chunks
+        var chunks = Enumerable.Range(0, (payload.Length + maxChunkSize - 1) / maxChunkSize)
+                               .Select(i => payload.Substring(i * maxChunkSize, Math.Min(maxChunkSize, payload.Length - i * maxChunkSize)))
+                               .ToArray();
+
+        _keyValueCache.Set(chunks.Select((_, i) => $"{key}:{i}").ToArray(), chunks, expireSeconds);
+        _keyValueCache.Set(key, $"{SessionChunksValuePrefix}{chunks.Length}", expireSeconds);
+    }
+
+    private SessionData LoadSession(string sessionId)
+    {
+        string key = SessionCacheKey(sessionId);
+        string value = _keyValueCache.Get(key);
+
+        if (String.IsNullOrEmpty(value))
+        {
+            return null;
+        }
+
+        if (value.StartsWith(SessionChunksValuePrefix, StringComparison.Ordinal))
+        {
+            if (!int.TryParse(value.Substring(SessionChunksValuePrefix.Length), out int chunkCount))
             {
                 return null;
             }
+
+            var payload = new StringBuilder();
+            for (int i = 0; i < chunkCount; i++)
+            {
+                string chunk = _keyValueCache.Get($"{key}:{i}");
+                if (String.IsNullOrEmpty(chunk))
+                {
+                    return null;
+                }
+                payload.Append(chunk);
+            }
+            value = payload.ToString();
         }
-        else if (_securityOptions.AcceptLegacyAuthCookie)
-        {
-            dataString = _crypto.DecryptTextDefault(_crypto.DecryptTextDefault(cookieValue));
-        }
-        else
+
+        if (!_crypto.TryDecryptAuthenticated(value, SessionPurpose, out var dataString))
         {
             return null;
         }
 
-        var data = JSerializer.Deserialize<CookieData>(dataString);
+        var data = JSerializer.Deserialize<SessionData>(dataString);
 
-        return data == null || data.IsExpired ? null : data;
+        // the session payload is bound to its key: entries can't be swapped
+        return data?.SessionId == sessionId ? data : null;
+    }
+
+    private void RemoveSession(string sessionId)
+    {
+        string key = SessionCacheKey(sessionId);
+        string value = _keyValueCache.Get(key);
+
+        if (value != null
+            && value.StartsWith(SessionChunksValuePrefix, StringComparison.Ordinal)
+            && int.TryParse(value.Substring(SessionChunksValuePrefix.Length), out int chunkCount))
+        {
+            for (int i = 0; i < chunkCount; i++)
+            {
+                _keyValueCache.Remove($"{key}:{i}");
+            }
+        }
+
+        _keyValueCache.Remove(key);
     }
 
     #endregion
 
     #region Classes
 
-    private class CookieData
+    // content of the (encrypted) cookie: only a reference to the server-side session
+    private class CookieTicket
     {
-        public CookieData()
+        [JsonProperty(PropertyName = "sid")]
+        [System.Text.Json.Serialization.JsonPropertyName("sid")]
+        public string SessionId { get; set; }
+
+        [JsonProperty(PropertyName = "gen")]
+        [System.Text.Json.Serialization.JsonPropertyName("gen")]
+        public string Generation { get; set; }
+
+        [JsonProperty(PropertyName = "expires")]
+        [System.Text.Json.Serialization.JsonPropertyName("expires")]
+        public long Expires { get; set; }
+
+        [JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool IsExpired
+        {
+            get { return DateTime.UtcNow > new DateTime(Expires, DateTimeKind.Utc); }
+        }
+    }
+
+    private class SessionData
+    {
+        public SessionData()
         {
             this.Created = DateTime.UtcNow.Ticks;
             this.Expires = DateTime.UtcNow.AddDays(1).Ticks;
         }
+
+        [JsonProperty(PropertyName = "sid")]
+        [System.Text.Json.Serialization.JsonPropertyName("sid")]
+        public string SessionId { get; set; }
 
         [JsonProperty(PropertyName = "value")]
         [System.Text.Json.Serialization.JsonPropertyName("value")]

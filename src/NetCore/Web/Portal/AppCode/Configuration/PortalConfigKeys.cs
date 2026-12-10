@@ -53,7 +53,7 @@ public class PortalConfigKeys
     public const string SecuritySecureEndpointUrlPassword = ConfigurationSectionName + ":security:secure-endpoint-url-password";
     public const string SecuritySecureEndpointBasicAuthUsername = ConfigurationSectionName + ":security:secure-endpoint-basicauth-username";
     public const string SecuritySecureEndpointBasicAuthPassword = ConfigurationSectionName + ":security:secure-endpoint-basicauth-password";
-    public const string SecurityAcceptLegacyAuthCookie = ConfigurationSectionName + ":security:accept-legacy-auth-cookie";
+    public const string SecurityAuthCookieGeneration = ConfigurationSectionName + ":security:auth-cookie-generation";
     public const string SecurityCookieSecure = ConfigurationSectionName + ":security:cookie-secure";
     public const string SecurityAllowedRedirectHosts = ConfigurationSectionName + ":security:allowed-redirect-hosts";
     public const string SecurityEncodeAppTemplateQueryParameters = ConfigurationSectionName + ":security:encode-app-template-query-parameters";

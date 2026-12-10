@@ -125,8 +125,7 @@ static public class ConfigExtensions
 
     static public void BindPortalSecurityOptions(this IConfiguration config, PortalSecurityOptions options)
     {
-        options.AcceptLegacyAuthCookie =
-            "true".Equals(config[PortalConfigKeys.SecurityAcceptLegacyAuthCookie]?.Trim(), StringComparison.OrdinalIgnoreCase);
+        options.AuthCookieGeneration = config[PortalConfigKeys.SecurityAuthCookieGeneration]?.Trim() ?? String.Empty;
 
         if (Enum.TryParse(config[PortalConfigKeys.SecurityCookieSecure]?.Trim(), true, out PortalCookieSecureMode cookieSecure))
         {
