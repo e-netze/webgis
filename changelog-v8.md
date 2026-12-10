@@ -134,6 +134,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
     index data (`<b>`, `<br>`, ...) is kept.
   - Server: `RestSearchHelperService` only takes over http(s)/relative thumbnail urls into
     `_fulltext` and html-encodes them in the `src` attribute.
+- Portal map viewer: url parameters `showlayers`/`sichtbar` and `hidelayers`/`unsichtbar` with group
+  paths (`Group\Layer`) no longer worked since 8.26.4903. `MapParameters` still doubled backslashes for
+  the former `parseJSON('...')` in `Map/Index.cshtml`; since the XSS fix (`Html.JsRawJson`) the JSON is
+  only unescaped once, so the doubling was removed.
+  [Discussion #542](https://github.com/e-netze/webgis-community/discussions/542)
 
 ## Unreleased
 
