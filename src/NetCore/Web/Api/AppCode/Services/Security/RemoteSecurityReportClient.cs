@@ -5,6 +5,7 @@ using System.Net;
 using System.Text.Json;
 using System.Threading.Tasks;
 
+using E.Standard.Security.Core.Extensions;
 using E.Standard.Security.Cryptography;
 using E.Standard.Security.Cryptography.Abstractions;
 using E.Standard.Security.Cryptography.Services;
@@ -78,7 +79,7 @@ public class RemoteSecurityReportClient
             Error = error
         };
 
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !uri.IsHttpOrHttps())
         {
             return Failed($"Ungültige URL: {url}");
         }

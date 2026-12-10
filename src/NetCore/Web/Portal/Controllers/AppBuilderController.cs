@@ -124,7 +124,7 @@ public class AppBuilderController : PortalBaseController
             //try
             //{
             string templateMetaPath = apiApp != null
-                ? E.Standard.Platform.SafePath.CombineName($"{_urlHelper.AppRootPath()}/_templates", apiApp.Template, ".mta")
+                ? E.Standard.Security.Core.SafePath.CombineName($"{_urlHelper.AppRootPath()}/_templates", apiApp.Template, ".mta")
                 : null;
             if (templateMetaPath != null && new FileInfo(templateMetaPath).Exists)
             {
@@ -170,7 +170,7 @@ public class AppBuilderController : PortalBaseController
 
     public IActionResult TemplateMeta(string id, string template)
     {
-        string path = E.Standard.Platform.SafePath.CombineName($"{_urlHelper.AppRootPath()}/_templates", template, ".mta");
+        string path = E.Standard.Security.Core.SafePath.CombineName($"{_urlHelper.AppRootPath()}/_templates", template, ".mta");
 
         if (path != null && new FileInfo(path) is { Exists: true } fi)
         {

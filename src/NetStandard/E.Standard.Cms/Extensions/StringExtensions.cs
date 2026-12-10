@@ -6,6 +6,7 @@ using E.Standard.Cms.Configuration.Models;
 using E.Standard.Cms.Configuration.Services;
 using E.Standard.CMS.Core;
 using E.Standard.Extensions.Security;
+using E.Standard.Security.Core.Extensions;
 
 namespace E.Standard.Cms.Extensions;
 
@@ -93,7 +94,7 @@ public static class StringExtensions
 
     static public FileInfo WarningsFileInfo(this string target)
     {
-        if (target.IsUrl())
+        if (target.IsHttpUrl())
         {
             return new FileInfo(Path.Combine(Environment.CurrentDirectory, $"{target.UrlToHash()}.warnings"));
         }

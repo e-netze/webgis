@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -11,6 +11,7 @@ using E.Standard.Api.App.Extensions;
 using E.Standard.Api.App.Models;
 using E.Standard.Configuration.Services;
 using E.Standard.Platform;
+using E.Standard.Security.Core.Extensions;
 using E.Standard.Web.Extensions;
 using E.Standard.WebGIS.Api.Abstractions;
 using E.Standard.WebGIS.Core;
@@ -147,7 +148,7 @@ public class UrlHelperService : IUrlHelperService,
     public bool IsAllowedPortalLoginRedirect(string redirect)
     {
         if (!Uri.TryCreate(redirect, UriKind.Absolute, out var target)
-            || (target.Scheme != Uri.UriSchemeHttp && target.Scheme != Uri.UriSchemeHttps)
+            || !target.IsHttpOrHttps()
             || !String.IsNullOrEmpty(target.UserInfo))
         {
             return false;

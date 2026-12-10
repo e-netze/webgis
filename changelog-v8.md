@@ -38,6 +38,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - New options class `HmacSecurityOptions` (API), `PortalSecurityOptions.HmacKeyLifetimeMinutes` (Portal).
   [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security-hmac)
   [Docs: portal.config](https://docs.webgiscloud.com/en/webgis/config/portal/index.html#portal-config-hmac-key-lifetime)
+- Internal: security helpers collected in `E.Standard.Security.Core` (`UrlExtensions`:
+  `IsHttpOrHttps`, `IsHttpUrl`, `IsHttpUrlOrContainsBacks`, `ToSafeHttpOrRelativeUrl`;
+  `SqlExtensions`: `EscapeSqlLiteral`, `ToSafeSqlValue`; `SafePath` moved from
+  `E.Standard.Platform`, plus `IsValidRelativePathPart`). Replaces private helpers and inline
+  http(s) checks; `IsUrl`/`IsUrlOrContainsBacks` removed from `E.Standard.Extensions.Security`.
 
 ### Fixed
 
@@ -94,6 +99,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
     styles; all other attributes are dropped. Images without explicit size are limited to
     `max-width:100%`/`max-height:200px`.
   [Issue #540](https://github.com/e-netze/webgis-community/issues/540)
+- Security: DOM XSS in search results, autocomplete and the result history (code review finding 1.6).
+  - Client: `_fulltext`, autocomplete labels and the autocomplete item html (thumbnail/link) are
+    sanitized via `webgis.sanitizeHtml` (DOMPurify) in `webgis_search.js`, `webgis.map.ui.js`
+    (result history), `webgis.js`, `webgis_queryResults.js` and `geosearch.js`. Intended markup in
+    index data (`<b>`, `<br>`, ...) is kept.
+  - Server: `RestSearchHelperService` only takes over http(s)/relative thumbnail urls into
+    `_fulltext` and html-encodes them in the `src` attribute.
 
 ## Unreleased
 

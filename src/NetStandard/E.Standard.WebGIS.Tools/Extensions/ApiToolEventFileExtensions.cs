@@ -1,15 +1,15 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
 using E.Standard.Extensions.Compare;
-using E.Standard.Extensions.Security;
 using E.Standard.GeoJson;
 using E.Standard.Gpx;
 using E.Standard.Gpx.Schema;
 using E.Standard.Json;
 using E.Standard.Localization.Abstractions;
 using E.Standard.OGC.Schema;
+using E.Standard.Security.Core.Extensions;
 using E.Standard.WebMapping.Core;
 using E.Standard.WebMapping.Core.Api;
 using E.Standard.WebMapping.Core.Api.Bridge;
@@ -55,7 +55,7 @@ public static class ApiToolEventFileExtensions
             }
             else
             {
-                throw new Exception($"Ungültige Dateiendung: {(file.FileName.Contains(".") ? file.FileName.Substring(file.FileName.LastIndexOf(".")) : "unknown")}");
+                throw new Exception($"Ung�ltige Dateiendung: {(file.FileName.Contains(".") ? file.FileName.Substring(file.FileName.LastIndexOf(".")) : "unknown")}");
             }
         }
 
@@ -271,7 +271,7 @@ public static class ApiToolEventFileExtensions
                         {
                             geoJsonFeature.SetProperty("symbol", symbol.ReplaceLegacySymbols());
                         }
-                        else if (symbol.IsUrlOrContainsBacks())
+                        else if (symbol.IsHttpUrlOrContainsBacks())
                         {
                             //
                             // absolute Urls are not allowed!!
@@ -286,7 +286,7 @@ public static class ApiToolEventFileExtensions
                         {
                             geoJsonFeature.SetProperty("_meta.symbol.id", metaSymbolId.ReplaceLegacySymbols());
                         }
-                        else if (metaSymbolId.IsUrlOrContainsBacks() == true)
+                        else if (metaSymbolId.IsHttpUrlOrContainsBacks() == true)
                         {
                             geoJsonFeature.SetProperty("_meta.symbol.id", "graphics/markers/hotspot0.gif".ReplaceLegacySymbols());
                         }
@@ -296,7 +296,7 @@ public static class ApiToolEventFileExtensions
                         {
                             geoJsonFeature.SetProperty("_meta.symbol.icon", metaSymbolIcon.ReplaceLegacySymbols());
                         }
-                        else if (metaSymbolIcon.IsUrlOrContainsBacks() == true)
+                        else if (metaSymbolIcon.IsHttpUrlOrContainsBacks() == true)
                         {
                             geoJsonFeature.SetProperty("_meta.symbol.icon", "graphics/markers/hotspot0.gif".ReplaceLegacySymbols());
                         }

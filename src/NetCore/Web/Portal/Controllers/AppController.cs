@@ -212,7 +212,7 @@ public class AppController : PortalBaseController
 
     async private Task<IActionResult> RenderTemplate(string id, string template, ApiAppDTO.Parameter[] parameters = null, bool isCreator = false, string appName = "", string appCategory = "")
     {
-        FileInfo fi = new FileInfo(E.Standard.Platform.SafePath.CombineName($"{_urlHelper.AppRootPath()}/_templates", template, ".html")
+        FileInfo fi = new FileInfo(E.Standard.Security.Core.SafePath.CombineName($"{_urlHelper.AppRootPath()}/_templates", template, ".html")
             ?? throw new Exception("Invalid template"));
 
         NameValueCollection replacers = new NameValueCollection();

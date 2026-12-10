@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Threading.Tasks;
 
 using E.Standard.Api.App;
 using E.Standard.Custom.Core.Abstractions;
-using E.Standard.Extensions.Security;
+using E.Standard.Security.Core.Extensions;
 using E.Standard.Web.Extensions;
 
 namespace Api.Core.AppCode.Services.Worker;
@@ -29,7 +29,7 @@ public class ClearOutputWorkerService : IWorkerService
         }
 
         var outputPath = _apiConfig.OutputPath;
-        if (outputPath.IsUrl()) // if output is an Url (https://....) => Service, dont run cleanup
+        if (outputPath.IsHttpUrl()) // if output is an Url (https://....) => Service, dont run cleanup
         {
             return Task.FromResult(true);
         }

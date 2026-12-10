@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using E.Standard.Extensions.Compare;
 using E.Standard.Json;
 using E.Standard.Localization.Abstractions;
+using E.Standard.Security.Core.Extensions;
 using E.Standard.WebGIS.Tools.Editing.Advanced.Extensions;
 using E.Standard.WebGIS.Tools.Editing.Models;
 using E.Standard.WebGIS.Tools.Extensions;
@@ -387,8 +388,8 @@ static internal class ApiToolEventArgumentsExtensions
             };
 
             string value = op == " in "
-                ? $"({String.Join(",", (queryDef.Value ?? "").Split(',').Select(v => ToSafeQueryBuilderValue(v.Trim().Trim('\''), quoted)))})"
-                : ToSafeQueryBuilderValue(queryDef.Value ?? "", quoted);
+                ? $"({String.Join(",", (queryDef.Value ?? "").Split(',').Select(v => v.Trim().Trim('\'').ToSafeSqlValue(quoted)))})"
+                : (queryDef.Value ?? "").ToSafeSqlValue(quoted);
 
             whereClause.Append($"{field}{op}{value}");
 
@@ -404,23 +405,6 @@ static internal class ApiToolEventArgumentsExtensions
         }
 
         return whereClause.ToString();
-    }
-
-    private static string ToSafeQueryBuilderValue(string value, bool quoted)
-    {
-        if (quoted)
-        {
-            return $"'{value.Replace("'", "''")}'";
-        }
-
-        if (Double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _)
-            || value.Equals("true", StringComparison.OrdinalIgnoreCase)
-            || value.Equals("false", StringComparison.OrdinalIgnoreCase))
-        {
-            return value;
-        }
-
-        throw new ArgumentException($"Invalid numeric query builder value: {value}");
     }
 
     #endregion

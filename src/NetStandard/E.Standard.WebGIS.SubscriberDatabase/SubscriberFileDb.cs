@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 
 using E.Standard.Extensions.RegEx;
 using E.Standard.Json;
+using E.Standard.Security.Core;
 
 using Microsoft.Extensions.Logging;
 
@@ -330,7 +331,7 @@ public class SubscriberFileDb : ISubscriberDb2, ISubscriberSecurityStore
 
     public SubscriberSecurityInfo? GetSubscriberSecurity(string subscriberId)
     {
-        string path = Path.Combine(SubscriberSecurityRootPath, $"{ToSafeFileName(subscriberId)}.json");
+        string path = SafePath.CombineName(SubscriberSecurityRootPath, subscriberId, ".json") ?? throw new ArgumentException("Invalid subscriber id");
 
         return File.Exists(path)
             ? JSerializer.Deserialize<SubscriberSecurityInfo>(File.ReadAllText(path))
@@ -341,20 +342,10 @@ public class SubscriberFileDb : ISubscriberDb2, ISubscriberSecurityStore
     {
         info.Changed = DateTime.UtcNow;
 
-        string path = Path.Combine(SubscriberSecurityRootPath, $"{ToSafeFileName(info.SubscriberId)}.json");
+        string path = SafePath.CombineName(SubscriberSecurityRootPath, info.SubscriberId, ".json") ?? throw new ArgumentException("Invalid subscriber id");
         File.WriteAllText(path, JSerializer.Serialize(info));
 
         return true;
-    }
-
-    private static string ToSafeFileName(string id)
-    {
-        if (String.IsNullOrWhiteSpace(id) || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || id.Contains(".."))
-        {
-            throw new ArgumentException("Invalid subscriber id");
-        }
-
-        return id;
     }
 
     #endregion

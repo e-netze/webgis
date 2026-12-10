@@ -8,6 +8,8 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
+using E.Standard.Security.Core.Extensions;
+
 namespace E.Standard.Api.App.Services;
 
 /// <summary>
@@ -109,7 +111,7 @@ public static class DynamicContentFetcher
     private static Uri ParseUri(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || !uri.IsHttpOrHttps()
             || !String.IsNullOrEmpty(uri.UserInfo))
         {
             throw new InvalidOperationException("Dynamic content: only absolute http/https urls without credentials are allowed");

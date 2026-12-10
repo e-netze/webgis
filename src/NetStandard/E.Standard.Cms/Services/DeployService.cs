@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -17,8 +17,8 @@ using E.Standard.CMS.Core.IO;
 using E.Standard.CMS.Core.IO.Abstractions;
 using E.Standard.Extensions.Compare;
 using E.Standard.Extensions.ErrorHandling;
-using E.Standard.Extensions.Security;
 using E.Standard.Platform;
+using E.Standard.Security.Core.Extensions;
 using E.Standard.Security.Cryptography.Abstractions;
 using E.Standard.Security.Cryptography.Services;
 using E.Standard.Web.Abstractions;
@@ -62,7 +62,7 @@ public class DeployService : ICmsTool
         CmsConfig.CmsItem? cmsItem = _ccs.Instance.CmsItems.Where(i => i.Id == context.CmsId).FirstOrDefault(); ;
         var deploy = cmsItem?.Deployments.Where(d => d.Name == context.Deployment.ToString()).FirstOrDefault();
 
-        if (deploy?.Target.IsUrl() == true)
+        if (deploy?.Target.IsHttpUrl() == true)
         {
             _jwtTokenService = _serviceProvider.GetRequiredKeyedService<JwtAccessTokenService>($"cms-upload-{cmsItem!.Id}-{deploy.Name}");
         }
@@ -259,7 +259,7 @@ public class DeployService : ICmsTool
 
             #endregion
 
-            if (deploy.Target.IsUrl())
+            if (deploy.Target.IsHttpUrl())
             {
                 #region Upload Xml
 

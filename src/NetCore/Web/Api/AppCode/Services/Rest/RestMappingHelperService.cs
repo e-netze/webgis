@@ -288,7 +288,7 @@ public class RestMappingHelperService /*: IDisposable*/
             //
 
             string customId = request.FormOrQuery("customid");
-            string customFilePath = E.Standard.Platform.SafePath.CombineName(_urlHelper.OutputPath(), customId, ".json");
+            string customFilePath = E.Standard.Security.Core.SafePath.CombineName(_urlHelper.OutputPath(), customId, ".json");
             FileInfo fi = customFilePath != null ? new FileInfo(customFilePath) : null;
             if (fi?.Exists == true)
             {
@@ -937,7 +937,7 @@ public class RestMappingHelperService /*: IDisposable*/
     {
         symbolPath = String.IsNullOrWhiteSpace(symbol)
             ? null
-            : E.Standard.Platform.SafePath.CombineRelativePath($"{_urlHelper.WWWRootPath()}/content/api/img", symbol);
+            : E.Standard.Security.Core.SafePath.CombineRelativePath($"{_urlHelper.WWWRootPath()}/content/api/img", symbol);
 
         if (symbolPath != null
             && !GraphicsSymbolExtensions.Contains(System.IO.Path.GetExtension(symbolPath), StringComparer.OrdinalIgnoreCase))

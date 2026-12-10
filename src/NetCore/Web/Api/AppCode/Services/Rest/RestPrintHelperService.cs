@@ -1530,7 +1530,7 @@ public class RestPrintHelperService
                     {
                         #region Custom Selection (from json file, eg buffer)
 
-                        string customFilePath = E.Standard.Platform.SafePath.CombineName(_urlHelper.OutputPath(), selectionDefinition.CustomId, ".json");
+                        string customFilePath = E.Standard.Security.Core.SafePath.CombineName(_urlHelper.OutputPath(), selectionDefinition.CustomId, ".json");
                         FileInfo fi = customFilePath != null ? new FileInfo(customFilePath) : null;
                         if (fi?.Exists == true)
                         {

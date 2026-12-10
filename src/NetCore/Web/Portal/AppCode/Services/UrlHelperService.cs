@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Reflection;
 
 using E.Standard.Configuration.Services;
+using E.Standard.Security.Core.Extensions;
 using E.Standard.Web.Extensions;
 using E.Standard.WebGIS.Core;
 
@@ -37,7 +38,7 @@ public class UrlHelperService
     public bool IsAllowedRedirectUrl(HttpRequest request, PortalBaseController controller, string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var target)
-            || (target.Scheme != Uri.UriSchemeHttp && target.Scheme != Uri.UriSchemeHttps))
+            || !target.IsHttpOrHttps())
         {
             return false;
         }
