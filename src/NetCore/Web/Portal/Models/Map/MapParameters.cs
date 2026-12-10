@@ -264,17 +264,11 @@ public class MapParameters
 
         string showLayersParameter = request.Query["showlayers"].ToStringOrEmptyIfMalware().OrTake(request.Query["sichtbar"].ToStringOrEmptyIfMalware());
         mapParameters.ShowLayers = String.IsNullOrEmpty(showLayersParameter) ? null : showLayersParameter.Split(',')
-                                                                                                         .Select(p => p.Trim()
-                                                                                                                       //.Replace("/", "\\\\")
-                                                                                                                       .Replace(@"\", @"\\")
-                                                                                                                       ).ToArray();
+                                                                                                         .Select(p => p.Trim()).ToArray();
 
         string hideLayersParameter = request.Query["hidelayers"].ToStringOrEmptyIfMalware().OrTake(request.Query["unsichtbar"].ToStringOrEmptyIfMalware());
         mapParameters.HideLayers = String.IsNullOrEmpty(hideLayersParameter) ? null : hideLayersParameter.Split(',')
-                                                                                                         .Select(p => p.Trim()
-                                                                                                                         //.Replace("/", "\\\\")
-                                                                                                                         .Replace(@"\", @"\\")
-                                                                                                                         ).ToArray();
+                                                                                                         .Select(p => p.Trim()).ToArray();
 
         #endregion
 

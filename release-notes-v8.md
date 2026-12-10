@@ -47,6 +47,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 - Images of hotlink columns are shown again in the query result table and feature info popup (missing since 8.26.4801); only `http`/`https`/relative image urls are supported.
   [Issue #540](https://github.com/e-netze/webgis-community/issues/540)
 - Search results, autocomplete suggestions and the result history no longer execute scripts from search index or layer data (XSS); harmless markup is kept, thumbnails only support `http`/`https`/relative urls.
+- Map url parameters `showlayers`/`sichtbar` and `hidelayers`/`unsichtbar` work again with layers inside groups (e.g. `sichtbar=Group\Layer`); the backslash was lost since 8.26.4903.
+  [Discussion #542](https://github.com/e-netze/webgis-community/discussions/542)
 ## 8.26.4903
 
 ### Upgrade notes
