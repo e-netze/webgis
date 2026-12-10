@@ -42,9 +42,6 @@ public static class PortalSecurityReportRules
         new("security:cookie-secure", "auto", Fine, SecurityGroup.SessionsCookies, SecurityRisk.Medium, Sessions,
             c => V(c.Is("security:cookie-secure", "auto", "auto", "always")),
             c => V(c.Is("security:cookie-secure", "auto", "auto", "always"))),
-        new("security:accept-legacy-auth-cookie", "false", CompatOptOut, SecurityGroup.SessionsCookies, SecurityRisk.High, Sessions,
-            c => V(!c.Bool("security:accept-legacy-auth-cookie", false)),
-            c => V(!c.Bool("security:accept-legacy-auth-cookie", false))),
 
         new(EndpointUrlPassword, "-", Fine, SecurityGroup.AdminEndpoints, SecurityRisk.Medium, Endpoints,
             c => EndpointCredentials(c, true, EndpointUrlPassword),

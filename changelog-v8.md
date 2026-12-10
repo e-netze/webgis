@@ -43,6 +43,22 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   `SqlExtensions`: `EscapeSqlLiteral`, `ToSafeSqlValue`; `SafePath` moved from
   `E.Standard.Platform`, plus `IsValidRelativePathPart`). Replaces private helpers and inline
   http(s) checks; `IsUrl`/`IsUrlOrContainsBacks` removed from `E.Standard.Extensions.Security`.
+- Security: Portal auth cookie (`webgis5core-portal-auth2`) only references a server-side session (pentest finding 1.2,
+  recheck). **!! Breaking Change !!**
+  - Cookie format `v3.` (AES-GCM, purpose `portal-auth-cookie`) contains only session id, generation and expiry. User,
+    auth type, roles and expiry are stored encrypted (purpose `portal-auth-session`) in the `KeyValueCacheService`
+    (`cache-provider` + optional `cache-aside-*`) under `portal-auth-session:{sid}` (chunked if needed).
+  - Logout (`PortalBaseController.SignOut` → `WebgisCookieService.SignOut`) deletes the session, so a copied cookie is
+    no longer valid. Every `SetCookie` creates a new session and deletes the previous one. Expiry and generation are
+    checked on every request; mismatching/expired sessions are removed. Cache errors = not logged in (fail-closed).
+  - New `portal.config` key `security:auth-cookie-generation` (default empty): changing it invalidates all sessions.
+  - `security:accept-legacy-auth-cookie` removed (and its security report rule); `v2.` and legacy cookies are
+    rejected, users have to log in once again.
+  - Startup warning if no `cache-provider` is configured (`DummyCache`, portal login not possible).
+  - With several instances and `cache-aside-provider` = `inapp`, a logged-out session can stay valid on other
+    instances for up to `cache-aside-connectionstring` seconds; use `redis` as cache aside.
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-sessions)
+  [Docs: portal.config](https://docs.webgiscloud.com/en/webgis/config/portal/index.html#portal-config-security)
 
 ### Fixed
 
