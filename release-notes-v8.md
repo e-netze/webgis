@@ -38,6 +38,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
 - User-added custom services can no longer reach internal addresses via redirects, DNS rebinding or image links in the service response; redirects are validated per hop (max. `security:custom-services-max-redirects`, default 5).
 - Print layouts with database queries no longer allow SQL injection via user values (`[HEADERID]`, `[TITLE]`, user texts, ...); these are now passed as parameters.
   [Docs](https://docs.webgiscloud.com/en/webgis/extended_config/etc/print_layouts/index.html#print-layout-sql-placeholders)
+- Images of hotlink columns are shown again in the query result table and feature info popup (missing since 8.26.4801); only `http`/`https`/relative image urls are supported.
+  [Issue #540](https://github.com/e-netze/webgis-community/issues/540)
 ## 8.26.4903
 
 ### Upgrade notes
