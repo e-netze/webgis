@@ -2787,7 +2787,7 @@
                                 $(webgis.autocompleteItem2Html(item)).appendTo($a);
                             }
                             else {
-                                $a.html(item.label);
+                                $a.html(webgis.sanitizeHtml(item.label));
                             }
                             return $li;
                         };
@@ -2891,6 +2891,8 @@
                 (item.subtext && item.label ? "<span class='subtext'>" + webgis.encodeUntrustedHtml(item.subtext).replaceAll('\n', '<br/>') + "</span>" : (item.subtext ? "<span>" + webgis.encodeUntrustedHtml(item.subtext).replaceAll('\n', '<br/>') + "</span>" : "")) +
                 (item.link ? "<div class='webgis-autocomplete-item-details'><a href='" + item.link + "' target='_blank'>Details...</a></div>" : "") +
                 "</td></tr></table>";
+            // thumbnail/link are concatenated into attributes -> sanitize the whole fragment
+            html = webgis.sanitizeHtml(html);
         }
         else {
             html = "<div class='tt-suggestion tt-content' style='text-align:left'>" + webgis.encodeUntrustedHtml(item.label ? item.label : item) + "</div>";

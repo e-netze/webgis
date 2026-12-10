@@ -1977,7 +1977,7 @@
                 if (imgUrl)
                     $div.css({ backgroundImage: 'url(' + imgUrl + ')', backgroundRepeat: 'no-repeat', backgroundPosition: '4px 4px' });
                 if (fulltext) {
-                    $("<div>" + fulltext + "...</div>").css({ fontSize: '.8em', color: '#444' }).appendTo($div);
+                    $("<div>" + webgis.sanitizeHtml(fulltext) + "...</div>").css({ fontSize: '.8em', color: '#444' }).appendTo($div);
                 }
                 $div.click(function () {
                     var history = $(this).data('history');

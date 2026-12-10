@@ -459,7 +459,7 @@
         var featureProperties = Array.isArray(feature.properties) ? (feature.properties.length > 0 ? feature.properties[0] : {}) : feature.properties;
 
         if (featureProperties._fulltext) {
-            html = featureProperties._fulltext.replaceAll('\\n', '<br/>');
+            html = webgis.sanitizeHtml(featureProperties._fulltext.replaceAll('\\n', '<br/>'));
         }
         else {
             for (var property in featureProperties) {
