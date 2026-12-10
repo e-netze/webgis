@@ -19,6 +19,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
   [Docs](https://docs.webgiscloud.com/en/webgis/extended_config/etc/print_layouts/index.html#print-layout-sql-placeholders)
 - HMAC requests with a timestamp more than 60 seconds in the future are now rejected (previously accepted). If client clocks run ahead, increase `security:hmac-max-clock-skew-seconds` in `api.config`.
   [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security-hmac)
+- **Breaking change:** The Portal login cookie now only references a server-side session stored in the Portal cache (`cache-provider`); all users have to log in once again and `security:accept-legacy-auth-cookie` is removed from `portal.config`. Without `cache-provider` no Portal login is possible; with several Portal instances use the same `cache-provider` and preferably `redis` as `cache-aside-provider`.
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-sessions)
 ### New
 
 - Optional rotating security keys (`keys.rotation.config`, managed with the new `webgis.deploy --keys-rotation-*` commands) for cookies, tokens and other short-lived values, reloadable without restart via `/cache/reloadkeys`; without the file nothing changes.
@@ -26,6 +28,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
   [Docs: step-by-step guide](https://docs.webgiscloud.com/en/webgis/annex/rotating-keys.html#annex-rotating-keys)
 - HMAC request authentication: new `security` keys `hmac-min-version`, `hmac-max-clock-skew-seconds` (`api.config`) and `hmac-key-lifetime-minutes` (`api.config` for API clients, `portal.config` for logged-in users); signatures are now compared in constant time.
   [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security-hmac)
+- Portal logout now invalidates the session on the server (a copied cookie is no longer valid); new `portal.config` key `security:auth-cookie-generation` invalidates all Portal logins when changed.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/portal/index.html#portal-config-security)
 
 ### Fixed
 
