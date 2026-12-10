@@ -138,6 +138,11 @@ static public class ConfigExtensions
 
         options.EncodeAppTemplateQueryParameters =
             !"false".Equals(config[PortalConfigKeys.SecurityEncodeAppTemplateQueryParameters]?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+        if (int.TryParse(config[PortalConfigKeys.SecurityHmacKeyLifetimeMinutes], out int hmacKeyLifetime) && hmacKeyLifetime >= 0)
+        {
+            options.HmacKeyLifetimeMinutes = hmacKeyLifetime;
+        }
     }
 
     static public string DefaultSecurityMethod(this ConfigurationService config)

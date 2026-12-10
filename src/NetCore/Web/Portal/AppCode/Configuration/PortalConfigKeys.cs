@@ -57,6 +57,7 @@ public class PortalConfigKeys
     public const string SecurityCookieSecure = ConfigurationSectionName + ":security:cookie-secure";
     public const string SecurityAllowedRedirectHosts = ConfigurationSectionName + ":security:allowed-redirect-hosts";
     public const string SecurityEncodeAppTemplateQueryParameters = ConfigurationSectionName + ":security:encode-app-template-query-parameters";
+    public const string SecurityHmacKeyLifetimeMinutes = ConfigurationSectionName + ":security:hmac-key-lifetime-minutes";
 
     public const string AllowSubscriberAccessPageSettings = ConfigurationSectionName + ":allow-subscriber-user-access-page-settings";
     public const string SubscriberDbConnectionString = ConfigurationSectionName + ":subscriber-db-connectionstring";

@@ -235,7 +235,7 @@ static public class HmacExtensions
             }
         }
 
-        if (!hmacHashBytes.SequenceEqual(computedHash))
+        if (computedHash is null || !CryptographicOperations.FixedTimeEquals(hmacHashBytes, computedHash))
         {
             throw new Exception("Forbidden: Invalid hash!");
         }
