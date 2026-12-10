@@ -2577,6 +2577,8 @@
                 (item.subtext && item.label ? "<span class='subtext'>" + webgis.encodeUntrustedHtml(item.subtext).replaceAll('\n', '<br/>') + "</span>" : (item.subtext ? "<span>" + webgis.encodeUntrustedHtml(item.subtext).replaceAll('\n', '<br/>') + "</span>" : "")) +
                 (item.link ? "<div class='webgis-autocomplete-item-details'><a href='" + item.link + "' target='_blank'>" + webgis.l10n.get('details-link') + "</a></div>" : "") +
                 "</td></tr></table>";
+            // thumbnail/link are concatenated into attributes -> sanitize the whole fragment
+            html = webgis.sanitizeHtml(html);
         }
         else {
             html = "<div class='webgis-autocomplete-suggestion webgis-autocomplete-content' style='text-align:left'>" + webgis.encodeUntrustedHtml(item.label ? item.label : item) + "</div>";

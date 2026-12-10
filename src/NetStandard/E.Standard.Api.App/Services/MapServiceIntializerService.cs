@@ -12,6 +12,7 @@ using E.Standard.CMS.Core.Security;
 using E.Standard.Configuration.Services;
 using E.Standard.Extensions.Compare;
 using E.Standard.OGC.Schema;
+using E.Standard.Security.Core.Extensions;
 using E.Standard.Security.Cryptography;
 using E.Standard.Security.Cryptography.Abstractions;
 using E.Standard.WebGIS.Api.Abstractions;
@@ -735,7 +736,7 @@ public class MapServiceInitializerService
         if (!connectionString.StartsWith("url=")
             || connectionString.Any(c => Char.IsControl(c) || c == '\uFFFD')
             || !Uri.TryCreate(connectionString.ExtractConnectionStringValue("url"), UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            || !uri.IsHttpOrHttps())
         {
             return String.Empty;
         }

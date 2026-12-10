@@ -1,3 +1,4 @@
+using E.Standard.Security.Core.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +10,6 @@ using E.Standard.Cms.Configuration.Services;
 using E.Standard.Cms.Extensions;
 using E.Standard.CMS.Core.Abstractions;
 using E.Standard.CMS.Core.Branches;
-using E.Standard.Extensions.Security;
 using E.Standard.Security.Cryptography.Services;
 using E.Standard.Web.Abstractions;
 using E.Standard.Web.Models;
@@ -63,7 +63,7 @@ public class BranchDeployService
     {
         var deploy = BranchDeployment(cmsId, deployName);
 
-        if (deploy.Target.IsUrl())
+        if (deploy.Target.IsHttpUrl())
         {
             var json = await _http.GetStringAsync(
                 deploy.Target.ToCacheApiUrl("uploadbranches"),
@@ -85,7 +85,7 @@ public class BranchDeployService
 
         var deploy = BranchDeployment(cmsId, deployName);
 
-        if (deploy.Target.IsUrl())
+        if (deploy.Target.IsHttpUrl())
         {
             await _http.PostValues(
                 deploy.Target.ToCacheApiUrl("deletebranch", ("branch", encodedBranch)),
@@ -120,7 +120,7 @@ public class BranchDeployService
         {
             try
             {
-                if (deploy.Target.IsUrl() ||
+                if (deploy.Target.IsHttpUrl() ||
                     CmsBranches.FindBranches(deploy.Target).Contains(encodedBranch))
                 {
                     await RemoveBranchDeployAsync(cmsId, deploy.Name, encodedBranch, username);

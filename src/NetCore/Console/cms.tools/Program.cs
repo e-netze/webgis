@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Authentication;
 
 using cms.tools;
@@ -16,7 +16,7 @@ using E.Standard.Custom.Core.Abstractions;
 using E.Standard.Custom.Core.Extensions;
 using E.Standard.Custom.Core.Services;
 using E.Standard.Extensions.Compare;
-using E.Standard.Extensions.Security;
+using E.Standard.Security.Core.Extensions;
 using E.Standard.Security.Cryptography;
 using E.Standard.Security.Cryptography.Extensions.DependencyInjection;
 using E.Standard.Security.Cryptography.Services;
@@ -113,7 +113,7 @@ try
         foreach (var cmsItem in cmsConfig.CmsItems ?? [])
         {
             foreach (var deployment in cmsItem.Deployments?
-                                              .Where(d => d.Target.IsUrl()) ?? [])
+                                              .Where(d => d.Target.IsHttpUrl()) ?? [])
             {
                 services.AddKeyedSingleton($"cms-upload-{cmsItem.Id}-{deployment.Name}", JwtAccessTokenService.Create(deployment.Secret));
             }

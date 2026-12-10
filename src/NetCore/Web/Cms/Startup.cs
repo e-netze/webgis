@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -23,10 +23,10 @@ using E.Standard.Custom.Core;
 using E.Standard.Custom.Core.Abstractions;
 using E.Standard.Custom.Core.Extensions;
 using E.Standard.Custom.Core.Services;
-using E.Standard.Extensions.Security;
 using E.Standard.OpenIdConnect.Extensions.Services.ApplicationSecurity;
 using E.Standard.Security.App.Extensions.DependencyInjection;
 using E.Standard.Security.App.Json;
+using E.Standard.Security.Core.Extensions;
 using E.Standard.Security.Cryptography;
 using E.Standard.Security.Cryptography.Abstractions;
 using E.Standard.Security.Cryptography.Extensions.DependencyInjection;
@@ -239,7 +239,7 @@ public class Startup
         foreach (var cmsItem in cmsConfig.CmsItems ?? [])
         {
             foreach (var deployment in cmsItem.Deployments?
-                                              .Where(d => d.Target.IsUrl()) ?? [])
+                                              .Where(d => d.Target.IsHttpUrl()) ?? [])
             {
                 services.AddKeyedSingleton($"cms-upload-{cmsItem.Id}-{deployment.Name}", JwtAccessTokenService.Create(deployment.Secret));
             }

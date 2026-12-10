@@ -44,28 +44,6 @@ static public class StringExtensions
         return input;
     }
 
-    public static bool IsUrl(this string input)
-    {
-        if (input == null)
-        {
-            return false;
-        }
-
-        bool result = Uri.TryCreate(input, UriKind.Absolute, out Uri uriResult) && uriResult?.Scheme == Uri.UriSchemeHttp || uriResult?.Scheme == Uri.UriSchemeHttps;
-
-        return result;
-    }
-
-    public static bool IsUrlOrContainsBacks(this string input)
-    {
-        if (input == null)
-        {
-            return false;
-        }
-
-        return input.IsUrl() || input.Contains("../");
-    }
-
     public static string UrlToHash(this string url)
     {
         using var sha256 = System.Security.Cryptography.SHA256.Create();

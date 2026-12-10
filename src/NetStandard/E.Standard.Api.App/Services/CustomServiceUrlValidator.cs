@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using E.Standard.Api.App.Configuration;
+using E.Standard.Security.Core.Extensions;
 using E.Standard.Web.Abstractions;
 
 using Microsoft.Extensions.Options;
@@ -130,8 +131,7 @@ public class CustomServiceUrlValidator : IUntrustedHostGuard
     {
         if (!IsEnabled
             || uri == null
-            || !uri.IsAbsoluteUri
-            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || !uri.IsHttpOrHttps()
             || String.IsNullOrEmpty(uri.DnsSafeHost))
         {
             return false;

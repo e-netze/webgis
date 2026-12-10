@@ -208,7 +208,7 @@ public class MapBuilderController : PortalBaseController
             _customContent.PortalCustomContentRootPath :
             _urlHelper.AppRootPath();
 
-        string portalDirectory = E.Standard.Platform.SafePath.CombineName($"{root}/mapbuilder", id);
+        string portalDirectory = E.Standard.Security.Core.SafePath.CombineName($"{root}/mapbuilder", id);
 
         return portalDirectory != null ? Path.Combine(portalDirectory, "defaults.json") : null;
     }

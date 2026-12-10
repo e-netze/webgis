@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 
-using E.Standard.Extensions.Security;
 using E.Standard.Platform;
+using E.Standard.Security.Core.Extensions;
 using E.Standard.Web.Abstractions;
 
 using gView.GraphicsEngine;
@@ -142,7 +142,7 @@ static public class IOExtensions
     {
         try
         {
-            if (uri.IsUrl())
+            if (uri.IsHttpUrl())
             {
                 return;
             }
@@ -156,7 +156,7 @@ static public class IOExtensions
     {
         try
         {
-            if (uri.IsUrl())
+            if (uri.IsHttpUrl())
             {
                 return uri;
             }
@@ -174,7 +174,7 @@ static public class IOExtensions
     {
         try
         {
-            if (uri.IsUrl())
+            if (uri.IsHttpUrl())
             {
                 return uri;
             }

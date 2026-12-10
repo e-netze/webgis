@@ -347,7 +347,7 @@
 
             var featureProperties = Array.isArray(feature.properties) ? (feature.properties.length > 0 ? feature.properties[0] : {}) : feature.properties;
             if (featureProperties._fulltext) {
-                txt = featureProperties._fulltext;
+                txt = webgis.sanitizeHtml(featureProperties._fulltext);
             }
             else {
                 for (var property in featureProperties) {

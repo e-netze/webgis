@@ -241,7 +241,7 @@ TODO:
                 if (!isMobile.matches)
                     $listItemToWebgis = $("<div class='webgis-geojuhu-result-map webgissymbol' title='Zu WebGIS 4 springen'></div>").appendTo($tableHeader.find("td:eq(1)"));
                 //$tableHeader.find("td:eq(1)").append($listItemMap).append($listItemToWebgis);
-                $tableHeader.find("td:eq(0)").append(result.features[f].properties._fulltext);
+                $tableHeader.find("td:eq(0)").append(webgis.sanitizeHtml(result.features[f].properties._fulltext));
 
                 var feat = result.features[f];
                 var $listItem = $("<li class='webgis-geojuhu-result-list'></li>")

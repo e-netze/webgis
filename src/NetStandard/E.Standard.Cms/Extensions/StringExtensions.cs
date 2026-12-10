@@ -1,4 +1,6 @@
-﻿using System;
+﻿using E.Standard.Extensions.Security;
+using E.Standard.Security.Core.Extensions;
+using System;
 using System.IO;
 using System.Linq;
 
@@ -6,7 +8,6 @@ using E.Standard.Cms.Configuration.Models;
 using E.Standard.Cms.Configuration.Services;
 using E.Standard.Cms.Services;
 using E.Standard.CMS.Core;
-using E.Standard.Extensions.Security;
 
 namespace E.Standard.Cms.Extensions;
 
@@ -94,7 +95,7 @@ public static class StringExtensions
 
     static public FileInfo WarningsFileInfo(this string target)
     {
-        if (target.IsUrl())
+        if (target.IsHttpUrl())
         {
             return new FileInfo(Path.Combine(Environment.CurrentDirectory, $"{target.UrlToHash()}.warnings"));
         }
@@ -109,7 +110,7 @@ public static class StringExtensions
     {
         var userHash = (username ?? String.Empty).ToLowerInvariant().UrlToHash().Substring(0, 16);
 
-        if (target.IsUrl())
+        if (target.IsHttpUrl())
         {
             return new FileInfo(Path.Combine(Environment.CurrentDirectory, $"{target.UrlToHash()}.{userHash}.branch.warnings"));
         }

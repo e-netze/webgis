@@ -23,5 +23,6 @@
   <ItemGroup>
     <ProjectReference Include="..\E.Standard.Extensions\E.Standard.Extensions.csproj" />
     <ProjectReference Include="..\E.Standard.Platform\E.Standard.Platform.csproj" />
+    <ProjectReference Include="..\E.Standard.Security.Core\E.Standard.Security.Core.csproj" />
   </ItemGroup>
 </Project>

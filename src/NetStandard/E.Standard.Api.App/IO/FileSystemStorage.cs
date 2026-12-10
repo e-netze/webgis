@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 
 using E.Standard.Api.App.Extensions;
 using E.Standard.Json;
+using E.Standard.Security.Core;
 using E.Standard.Security.Cryptography;
 using E.Standard.WebGIS.Core.Extensions;
 using E.Standard.WebMapping.Core.Api.Abstraction;
@@ -94,7 +95,7 @@ public class FileSystemStorage : IStorage, IStorage2
             string FormatParameter(int index)
             {
                 var parameter = si.StoragePathFormatParameter(Bridge, index);
-                ValidatePathPart(parameter);
+                SafePath.ThrowIfInvalidRelativePathPart(parameter, InvalidStorageName);
                 return parameter;
             }
 
@@ -166,7 +167,7 @@ public class FileSystemStorage : IStorage, IStorage2
 
     private SecureDirectoryInfo CurrentRawPathInfo(string subDir)
     {
-        ValidatePathPart(subDir);
+        SafePath.ThrowIfInvalidRelativePathPart(subDir, InvalidStorageName);
 
         string path = this.RawCurrentPath(null) + subDir;
 
@@ -205,32 +206,12 @@ public class FileSystemStorage : IStorage, IStorage2
             throw new ArgumentException($"The charakters {new string(Path.GetInvalidPathChars())} are not allowed in names");
         }
 
-        ValidatePathPart(name);
+        SafePath.ThrowIfInvalidRelativePathPart(name, InvalidStorageName);
     }
 
     // SECURITY (SEC_TIRIS High Storage PathTraversal / Critical 2.1):
     // client supplied names, ids and path parameters must never navigate upwards or be absolute paths.
-    private static void ValidatePathPart(string part)
-    {
-        if (String.IsNullOrEmpty(part))
-        {
-            return;
-        }
-
-        if (Path.IsPathRooted(part) || part.IndexOf(':') == 1)
-        {
-            throw new ArgumentException("Invalid storage name");
-        }
-
-        foreach (var segment in part.Split(PathSeparators))
-        {
-            var trimmed = segment.Trim();
-            if (trimmed.Length > 1 && trimmed.Trim('.').Length == 0)  // "..", "...", ".. "
-            {
-                throw new ArgumentException("Invalid storage name");
-            }
-        }
-    }
+    private const string InvalidStorageName = "Invalid storage name";
 
     private static readonly char[] PathSeparators = new[] { '/', '\\' };
 
@@ -855,7 +836,7 @@ public class FileSystemStorage : IStorage, IStorage2
         var pathInfo = this.GetCurrentIndexPathInfo(false);
 
         indexName = indexName.Username2StorageDirectory(); // Index ist oft Username
-        ValidatePathPart(indexName);
+        SafePath.ThrowIfInvalidRelativePathPart(indexName, InvalidStorageName);
 
         var indexDirectory = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName));
         if (!indexDirectory.Exists)
@@ -874,8 +855,8 @@ public class FileSystemStorage : IStorage, IStorage2
         var pathInfo = this.GetCurrentIndexPathInfo(false);
 
         indexName = indexName.Username2StorageDirectory(); // Index ist oft Username
-        ValidatePathPart(indexName);
-        ValidatePathPart(key);
+        SafePath.ThrowIfInvalidRelativePathPart(indexName, InvalidStorageName);
+        SafePath.ThrowIfInvalidRelativePathPart(key, InvalidStorageName);
 
         var fi = new SecureFileInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName + @"/" + key + ".idx"));
         if (!fi.Exists)
@@ -891,7 +872,7 @@ public class FileSystemStorage : IStorage, IStorage2
         var pathInfo = this.GetCurrentIndexPathInfo(false);
 
         indexName = indexName.Username2StorageDirectory(); // Index ist oft Username
-        ValidatePathPart(indexName);
+        SafePath.ThrowIfInvalidRelativePathPart(indexName, InvalidStorageName);
 
         List<string> keys = new List<string>();
         var di = new SecureDirectoryInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName + @"/"));
@@ -912,8 +893,8 @@ public class FileSystemStorage : IStorage, IStorage2
         var pathInfo = this.GetCurrentIndexPathInfo(false);
 
         indexName = indexName.Username2StorageDirectory(); // Index ist oft Username
-        ValidatePathPart(indexName);
-        ValidatePathPart(key);
+        SafePath.ThrowIfInvalidRelativePathPart(indexName, InvalidStorageName);
+        SafePath.ThrowIfInvalidRelativePathPart(key, InvalidStorageName);
 
         var fi = new SecureFileInfo(this.Bridge, EnsureInToolRoot(pathInfo.FullName + @"/_index/" + indexName + @"/" + key + ".idx"));
         fi.Delete();

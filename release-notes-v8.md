@@ -40,6 +40,7 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
   [Docs](https://docs.webgiscloud.com/en/webgis/extended_config/etc/print_layouts/index.html#print-layout-sql-placeholders)
 - Images of hotlink columns are shown again in the query result table and feature info popup (missing since 8.26.4801); only `http`/`https`/relative image urls are supported.
   [Issue #540](https://github.com/e-netze/webgis-community/issues/540)
+- Search results, autocomplete suggestions and the result history no longer execute scripts from search index or layer data (XSS); harmless markup is kept, thumbnails only support `http`/`https`/relative urls.
 ## 8.26.4903
 
 ### Upgrade notes

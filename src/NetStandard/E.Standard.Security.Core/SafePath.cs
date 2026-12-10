@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace E.Standard.Platform;
+namespace E.Standard.Security.Core;
 
 static public class SafePath
 {
@@ -61,5 +61,41 @@ static public class SafePath
 
         return name.IndexOfAny(new[] { '/', '\\', ':', '\0' }) < 0
             && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+    }
+
+    /// <summary>
+    /// Checks a relative path part (may contain subdirectories). Empty parts are valid.
+    /// Invalid: rooted paths, drive specifiers and segments that only consist of dots ("..", "...").
+    /// </summary>
+    static public bool IsValidRelativePathPart(string part)
+    {
+        if (String.IsNullOrEmpty(part))
+        {
+            return true;
+        }
+
+        if (Path.IsPathRooted(part) || part.IndexOf(':') == 1)
+        {
+            return false;
+        }
+
+        foreach (var segment in part.Split('/', '\\'))
+        {
+            var trimmed = segment.Trim();
+            if (trimmed.Length > 1 && trimmed.Trim('.').Length == 0)  // "..", "...", ".. "
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    static public void ThrowIfInvalidRelativePathPart(string part, string message = "Invalid path")
+    {
+        if (!IsValidRelativePathPart(part))
+        {
+            throw new ArgumentException(message);
+        }
     }
 }

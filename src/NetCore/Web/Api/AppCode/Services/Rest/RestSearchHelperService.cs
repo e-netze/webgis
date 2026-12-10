@@ -15,6 +15,7 @@ using E.Standard.CMS.Core;
 using E.Standard.Extensions.Compare;
 using E.Standard.GeoCoding.GeoCode;
 using E.Standard.Platform;
+using E.Standard.Security.Core.Extensions;
 using E.Standard.Web.Abstractions;
 using E.Standard.WebGIS.Core;
 using E.Standard.WebMapping.Core.Abstraction;
@@ -280,7 +281,7 @@ public class RestSearchHelperService
                 }
 
                 feature.Attributes.Add(new E.Standard.WebMapping.Core.Attribute("_fulltext", "<table><tr>" +
-                    (String.IsNullOrEmpty(item.ThumbnailUrl) ? "" : "<td><img style='max-height:40px' src='" + item.ThumbnailUrl + "' /></td>")
+                    (item.ThumbnailUrl.ToSafeHttpOrRelativeUrl() is string thumbnailUrl ? "<td><img style='max-height:40px' src='" + System.Net.WebUtility.HtmlEncode(thumbnailUrl) + "' /></td>" : "")
                     + "<td style='vertical-align:top'><span>" + item.SuggestText + "</span><br/><span style='color:#aaa;font-size:0.8em'>" + item.Subtext + "</span></td></tr></table>"));
 
                 feature.Attributes.Add(new E.Standard.WebMapping.Core.Attribute("_label", item.SuggestText));

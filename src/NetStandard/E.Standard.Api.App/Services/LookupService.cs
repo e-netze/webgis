@@ -10,6 +10,7 @@ using E.Standard.Extensions;
 using E.Standard.Extensions.Compare;
 using E.Standard.Extensions.IO;
 using E.Standard.Json;
+using E.Standard.Security.Core.Extensions;
 using E.Standard.WebMapping.Core.Abstraction;
 
 namespace E.Standard.Api.App.Services;
@@ -50,7 +51,7 @@ public class LookupService
 
                 var distinctValues = await ((ILayerDistinctQuery)layer).QueryDistinctValues(
                     _requestContext, parameter,
-                    where: String.IsNullOrEmpty(term) ? null : $"{parameter} like '{EscapeSqlLiteral(term)}%'",
+                    where: String.IsNullOrEmpty(term) ? null : $"{parameter} like '{term.EscapeSqlLiteral()}%'",
                     orderBy: parameter);
 
                 foreach (var distinctValue in distinctValues.OrEmpty())
@@ -164,13 +165,13 @@ public class LookupService
                 });
 
                 // remaining {0} outside of string literals: validated and escaped
-                sql = sql.Replace("{0}", EscapeSqlLiteral(term));
+                sql = sql.Replace("{0}", term.EscapeSqlLiteral());
 
                 if (replacements != null)
                 {
                     foreach (var key in replacements.Keys)
                     {
-                        sql = sql.Replace($"{{{key}}}", EscapeSqlLiteral(replacements[key]));
+                        sql = sql.Replace($"{{{key}}}", replacements[key].EscapeSqlLiteral());
                     }
                 }
 
@@ -229,8 +230,6 @@ public class LookupService
     }
 
     private static readonly Regex SqlLiteralRegex = new Regex(@"'(?:[^']|'')*'", RegexOptions.Compiled);
-
-    private static string EscapeSqlLiteral(string value) => (value ?? String.Empty).Replace("'", "''");
 
     public bool RequiresLayer(ILookupConnection lookupConnection)
         => lookupConnection?.ConnectionString == "#";
