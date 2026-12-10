@@ -27,4 +27,10 @@ public interface ICustomPortalSecurityService
     (string action, string controller, object parameters)? LogoutRedirectAction(string portalId);
 
     CustomPortalLoginButton LoginButton(HttpContext context);
+
+    /// <summary>
+    /// True, if this security method relies on the portal auth cookie (WebgisCookieService.SetAuthCookie).
+    /// If no allowed method needs the cookie, the portal ignores/does not set it.
+    /// </summary>
+    bool PortalAuthCookieRequired => false;
 }

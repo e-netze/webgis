@@ -162,9 +162,10 @@ static public class ConfigurationServiceExtensions
                     .ToArray() ?? [];
     }
 
+    // registering is a subscriber login => only with allow-subscriber-login
     static public bool AllowRegisterNewSubscribers(this ConfigurationService config)
     {
-        return config.Get<bool>(ApiConfigKeys.AllowRegisterNewSubscribers, false);
+        return config.AllowSubscriberLogin() && config.Get<bool>(ApiConfigKeys.AllowRegisterNewSubscribers, false);
     }
 
     static public IEnumerable<string> AdminSubscribers(this ConfigurationService config)

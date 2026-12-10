@@ -59,7 +59,19 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
     instances for up to `cache-aside-connectionstring` seconds; use `redis` as cache aside.
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-sessions)
   [Docs: portal.config](https://docs.webgiscloud.com/en/webgis/config/portal/index.html#portal-config-security)
-
+- Security: Portal and API auth cookies are only used if a configured authentication method needs them; otherwise
+  incoming cookies are ignored and deleted and none are set. **!! Breaking Change !!**
+  - Portal (`PortalAuthCookiePolicy`, checked in `WebgisCookieService`): needed with `windows` in
+    `security_allowed_methods`, `allow-subscriber-login=true`, OIDC `extended-roles-from=windows`, or a custom plugin
+    with `PortalAuthCookieRequired` (new default interface member on `ICustomPortalSecurityService` - only if its
+    method is allowed - and `ICustomPortalAuthenticationMiddlewareService`, default `false`).
+  - API (`ApiAuthCookiePolicy`, checked in `ApiCookieAuthenticationService`): needed with `allow-subscriber-login=true`
+    or a `ICustomApiAuthenticationMiddlewareService` with `ApiAuthCookieRequired` (default `false`).
+  - Decided once at startup and logged (`... auth cookie enabled/disabled`). If disabled, `SetAuthCookie` is a no-op
+    and logs a warning once with the caller.
+  - `allow-subscriber-login=false` now also blocks Portal `/auth/loginAsAdmin`, API `/rest/login` (GET/POST) and the
+    subscriber self-registration (`allow-register-new-subscribers` requires `allow-subscriber-login`).
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-cookies-required)
 ### Fixed
 
 - Security: Portal app templates (`/{page}/app/...`): reflected XSS fixed.

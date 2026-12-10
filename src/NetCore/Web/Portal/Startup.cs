@@ -48,6 +48,7 @@ using Portal.Core.AppCode.Extensions;
 using Portal.Core.AppCode.Extensions.DependencyInjection;
 using Portal.Core.AppCode.Middleware;
 using Portal.Core.AppCode.Services;
+using Portal.Core.AppCode.Services.Authentication;
 using Portal.Core.AppCode.Services.Worker;
 
 namespace Portal;
@@ -344,6 +345,9 @@ public class Startup
         {
             logger.LogWarning("No cache-provider configured in portal.config: portal login sessions can't be stored, users can't log in. Configure the same cache-provider as in api.config.");
         }
+
+        app.Services.GetRequiredService<PortalAuthCookiePolicy>()
+           .Initialize(configService, applicationSecurityMonitor.CurrentValue, customPortalSecurity, customAuthentications, logger);
 
         //if (Environment.IsDevelopment())
         //{

@@ -184,6 +184,11 @@ public class AuthController : PortalBaseController
 
     public IActionResult LoginAsAdmin(string id, string credential_token)
     {
+        if (!_config.AllowSubscriberLogin())
+        {
+            return RedirectToActionResult("Login", "Auth", new { id = id });
+        }
+
         try
         {
             var subscriberName = _jwtAccessTokenService.ValidatedName(credential_token, JwtAccessTokenService.PortalLoginAudience);

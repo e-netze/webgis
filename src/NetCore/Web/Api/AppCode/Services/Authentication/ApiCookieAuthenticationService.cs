@@ -1,6 +1,8 @@
 ﻿#nullable enable
 
 using System;
+using System.IO;
+using System.Runtime.CompilerServices;
 
 using Api.Core.AppCode.Services.Authentication.Mfa;
 
@@ -9,6 +11,7 @@ using E.Standard.Security.Cryptography;
 using E.Standard.Security.Cryptography.Abstractions;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Api.Core.AppCode.Services.Authentication;
@@ -18,22 +21,42 @@ public class ApiCookieAuthenticationService
     private readonly ICryptoService _crypto;
     private readonly SubscriberAccountSecurityService _accountSecurity;
     private readonly SubscriberSecurityOptions _options;
+    private readonly ApiAuthCookiePolicy _cookiePolicy;
+    private readonly ILogger<ApiCookieAuthenticationService> _logger;
 
     public ApiCookieAuthenticationService(ICryptoService crypto,
                                           SubscriberAccountSecurityService accountSecurity,
-                                          IOptions<SubscriberSecurityOptions> options)
+                                          IOptions<SubscriberSecurityOptions> options,
+                                          ApiAuthCookiePolicy cookiePolicy,
+                                          ILogger<ApiCookieAuthenticationService> logger)
     {
         _crypto = crypto;
         _accountSecurity = accountSecurity;
         _options = options.Value;
+        _cookiePolicy = cookiePolicy;
+        _logger = logger;
     }
 
     /// <param name="subscriberId">
     /// If set, the cookie is bound to the current security stamp of this subscriber
     /// => it gets invalid when the password or the MFA settings change.
     /// </param>
-    public void SetAuthCookie(HttpContext context, string cookieValue, string? subscriberId = null)
+    public void SetAuthCookie(HttpContext context,
+                              string cookieValue,
+                              string? subscriberId = null,
+                              [CallerFilePath] string callerFilePath = "",
+                              [CallerMemberName] string callerMemberName = "")
     {
+        if (!_cookiePolicy.IsEnabled)
+        {
+            if (_cookiePolicy.ShouldWarnSetCookie())
+            {
+                _logger.LogWarning("Api auth cookie is disabled (allow-subscriber-login=false and no custom authentication requires it), but {Caller}.{Member} tried to set it. The cookie is not set. If a custom plugin relies on the api auth cookie, it has to set ApiAuthCookieRequired => true.",
+                    Path.GetFileNameWithoutExtension(callerFilePath), callerMemberName);
+            }
+            return;
+        }
+
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         string stamp = String.IsNullOrEmpty(subscriberId)
             ? String.Empty
@@ -55,6 +78,13 @@ public class ApiCookieAuthenticationService
             string? cookie = context.Request.Cookies[AuthCookieName];
             if (String.IsNullOrEmpty(cookie))
             {
+                return null;
+            }
+
+            if (!_cookiePolicy.IsEnabled)
+            {
+                // no cookie-based login => cookies are ignored
+                SignOut(context);
                 return null;
             }
 

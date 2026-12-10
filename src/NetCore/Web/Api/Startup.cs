@@ -11,6 +11,7 @@ using Api.Core.AppCode.Extensions.DependencyInjection;
 using Api.Core.AppCode.Middleware;
 using Api.Core.AppCode.Middleware.Authentication;
 using Api.Core.AppCode.Services;
+using Api.Core.AppCode.Services.Authentication;
 using Api.Core.AppCode.Services.Worker;
 
 using E.DataLinq.Web.Extensions.DependencyInjection;
@@ -536,6 +537,9 @@ public class Startup
                           IEnumerable<ICustomRouteService> customRouteServices = null)
     {
         Console.WriteLine("Startup.Configure...");
+
+        app.Services.GetRequiredService<ApiAuthCookiePolicy>()
+           .Initialize(config, customAuthentications, logger);
 
         // Wraps the whole request (incl. exception handling) in an ILogger scope carrying the
         // request correlation id/path/method - see RequestLoggingScopeMiddleware.
