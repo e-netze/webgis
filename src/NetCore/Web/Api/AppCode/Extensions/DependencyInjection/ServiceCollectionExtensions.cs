@@ -83,6 +83,7 @@ static public class ServiceCollectionExtensions
         services.AddTransient<WebgisPortalService>();
         services.AddTransient<EtagService>();
         services.AddTransient<OgcRequestService>();
+        services.AddSingleton<ApiAuthCookiePolicy>();
         services.AddTransient<ApiCookieAuthenticationService>();
         services.AddTransient<HmacAuthenticationService>();
         services.AddTransient<ViewDataHelperService>();

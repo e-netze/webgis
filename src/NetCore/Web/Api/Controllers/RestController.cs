@@ -1709,6 +1709,11 @@ public class RestController : ApiBaseController
 
     public IActionResult Login()
     {
+        if (!_config.AllowSubscriberLogin())
+        {
+            return RedirectToActionResult("Index", "Home");
+        }
+
         return ViewResult(new RestLoginModel());
     }
 
@@ -1716,6 +1721,11 @@ public class RestController : ApiBaseController
     [ConfigurableValidateAntiforgeryToken]
     public IActionResult Login(RestLoginModel login)
     {
+        if (!_config.AllowSubscriberLogin())
+        {
+            return RedirectToActionResult("Index", "Home");
+        }
+
         try
         {
             var db = _subscriberDb.CreateInstance();

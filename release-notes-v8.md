@@ -21,6 +21,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
   [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security-hmac)
 - **Breaking change:** The Portal login cookie now only references a server-side session stored in the Portal cache (`cache-provider`); all users have to log in once again and `security:accept-legacy-auth-cookie` is removed from `portal.config`. Without `cache-provider` no Portal login is possible; with several Portal instances use the same `cache-provider` and preferably `redis` as `cache-aside-provider`.
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-sessions)
+- **Breaking change:** Portal and API login cookies are only used if an authentication method needs them (Portal: `windows`, `allow-subscriber-login` or OIDC with `extended-roles-from: windows`; API: `allow-subscriber-login`). Custom authentication plugins that rely on the cookie must now set `PortalAuthCookieRequired` / `ApiAuthCookieRequired` to `true` (otherwise no cookie is set and a warning is logged once). With `allow-subscriber-login=false`, `/auth/loginAsAdmin` (Portal), `/rest/login` and the subscriber self-registration (API) are blocked as well.
+  [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-cookies-required)
 ### New
 
 - Optional rotating security keys (`keys.rotation.config`, managed with the new `webgis.deploy --keys-rotation-*` commands) for cookies, tokens and other short-lived values, reloadable without restart via `/cache/reloadkeys`; without the file nothing changes.

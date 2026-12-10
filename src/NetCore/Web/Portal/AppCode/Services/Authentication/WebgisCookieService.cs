@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -39,6 +41,7 @@ public class WebgisCookieService
     private readonly ICryptoService _crypto;
     private readonly KeyValueCacheService _keyValueCache;
     private readonly PortalSecurityOptions _securityOptions;
+    private readonly PortalAuthCookiePolicy _cookiePolicy;
     private readonly ILogger<WebgisCookieService> _logger;
 
     internal const string AuthCookieName = E.Standard.WebMapping.Core.Web.Const.WebgisPortalCookieName;
@@ -48,6 +51,7 @@ public class WebgisCookieService
                                ICryptoService crypto,
                                KeyValueCacheService keyValueCache,
                                IOptions<PortalSecurityOptions> securityOptions,
+                               PortalAuthCookiePolicy cookiePolicy,
                                ILogger<WebgisCookieService> logger)
     {
         _authenticationServices = authenticationServices;
@@ -55,11 +59,22 @@ public class WebgisCookieService
         _crypto = crypto;
         _keyValueCache = keyValueCache;
         _securityOptions = securityOptions.Value;
+        _cookiePolicy = cookiePolicy;
         _logger = logger;
     }
 
     async public Task<PortalUser> TryGetCookieUser(HttpContext context, string cookieValue = null)
     {
+        if (!_cookiePolicy.IsEnabled)
+        {
+            // no cookie-based authentication method => cookies are ignored
+            if (HasRequestAuthCookie(context))
+            {
+                context.Response.Cookies.Delete(AuthCookieName);
+            }
+            return null;
+        }
+
         try
         {
             var data = GetSessionData(context, cookieValue);
@@ -119,8 +134,20 @@ public class WebgisCookieService
         UserType authType,
         string displayName = null,
         string[] userRoles = null,
-        DateTimeOffset? expires = null)
+        DateTimeOffset? expires = null,
+        [CallerFilePath] string callerFilePath = "",
+        [CallerMemberName] string callerMemberName = "")
     {
+        if (!_cookiePolicy.IsEnabled)
+        {
+            if (_cookiePolicy.ShouldWarnSetCookie())
+            {
+                _logger.LogWarning("Portal auth cookie is disabled (no cookie-based authentication method configured), but {Caller}.{Member} tried to set it. The cookie is not set. If a custom plugin relies on the portal auth cookie, it has to set PortalAuthCookieRequired => true.",
+                    Path.GetFileNameWithoutExtension(callerFilePath), callerMemberName);
+            }
+            return;
+        }
+
         // a new session id for every login (session fixation); the previous session of this browser is removed
         TryRemoveSession(context.Request.Cookies[AuthCookieName]);
 
@@ -173,8 +200,11 @@ public class WebgisCookieService
 
     public bool HasAuthCookie(HttpContext context)
     {
-        return context.Request.Cookies[AuthCookieName] != null;
+        return _cookiePolicy.IsEnabled && HasRequestAuthCookie(context);
     }
+
+    private static bool HasRequestAuthCookie(HttpContext context)
+        => context.Request.Cookies[AuthCookieName] != null;
 
     public void SignOut(HttpContext context)
     {

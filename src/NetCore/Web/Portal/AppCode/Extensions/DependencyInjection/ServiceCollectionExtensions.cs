@@ -176,6 +176,7 @@ static public class ServiceCollectionExtensions
 
         #region Default Services
 
+        services.AddSingleton<PortalAuthCookiePolicy>();
         services.AddTransient<WebgisCookieService>();
         services.AddTransient<IPortalAuthenticationService, WindowsAuthenticationService>();
         services.AddTransient<HeaderAuthenticationService>();

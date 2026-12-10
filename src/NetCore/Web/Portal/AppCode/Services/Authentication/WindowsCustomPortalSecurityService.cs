@@ -25,6 +25,8 @@ public class WindowsCustomPortalSecurityService : ICustomPortalSecurityService
 
     public string SecurityMethod => "windows";
 
+    public bool PortalAuthCookieRequired => true;
+
     public bool DisallowSubscriberUser(string securityMethod) => false;
 
     public bool DisallowInstanceGroup(string securityMethod) => false;
