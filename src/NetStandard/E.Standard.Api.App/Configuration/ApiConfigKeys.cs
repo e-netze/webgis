@@ -44,6 +44,9 @@ public class ApiConfigKeys
     public const string SecurityPasswordVerificationCacheSeconds = ConfigurationSectionName + ":security:password-verification-cache-seconds";
     public const string SecurityMfaRequired = ConfigurationSectionName + ":security:mfa-required";
     public const string SecurityMfaIssuer = ConfigurationSectionName + ":security:mfa-issuer";
+    public const string SecurityHmacKeyLifetimeMinutes = ConfigurationSectionName + ":security:hmac-key-lifetime-minutes";
+    public const string SecurityHmacMinVersion = ConfigurationSectionName + ":security:hmac-min-version";
+    public const string SecurityHmacMaxClockSkewSeconds = ConfigurationSectionName + ":security:hmac-max-clock-skew-seconds";
 
     public const string UseXForwardedHeadersMiddleware = ConfigurationSectionName + ":middleware:use-x-forwarded-headers";
     public const string UseXForwardedHeadersLoggingMiddleware = ConfigurationSectionName + ":middleware:use-x-forwarded-headers-logging";

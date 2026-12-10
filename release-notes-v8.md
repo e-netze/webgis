@@ -17,11 +17,15 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
   [Docs: edit lookup lists](https://docs.webgiscloud.com/en/webgis/apps/cms/editing/fields_domains_db.html#cms-editing-domains-db-security)
 - **Breaking change:** In print layout SQL queries (`<dbtext sql>`, SQL `<constraint>`), placeholders inside a text literal (e.g. `LIKE '%[TITLE]%'`) no longer work; use concatenation instead (`'%' || [TITLE] || '%'`).
   [Docs](https://docs.webgiscloud.com/en/webgis/extended_config/etc/print_layouts/index.html#print-layout-sql-placeholders)
+- HMAC requests with a timestamp more than 60 seconds in the future are now rejected (previously accepted). If client clocks run ahead, increase `security:hmac-max-clock-skew-seconds` in `api.config`.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security-hmac)
 ### New
 
 - Optional rotating security keys (`keys.rotation.config`, managed with the new `webgis.deploy --keys-rotation-*` commands) for cookies, tokens and other short-lived values, reloadable without restart via `/cache/reloadkeys`; without the file nothing changes.
   [Docs](https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#hardening-rotation-keys)
   [Docs: step-by-step guide](https://docs.webgiscloud.com/en/webgis/annex/rotating-keys.html#annex-rotating-keys)
+- HMAC request authentication: new `security` keys `hmac-min-version`, `hmac-max-clock-skew-seconds` (`api.config`) and `hmac-key-lifetime-minutes` (`api.config` for API clients, `portal.config` for logged-in users); signatures are now compared in constant time.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security-hmac)
 
 ### Fixed
 

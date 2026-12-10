@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Api.Core.AppCode.Extensions;
 using Api.Core.AppCode.Mvc;
 
+using E.Standard.Api.App.Configuration;
 using E.Standard.Api.App.Extensions;
 using E.Standard.Api.App.Services;
 using E.Standard.Caching.Services;
@@ -21,6 +22,7 @@ using E.Standard.WebGIS.SubscriberDatabase.Services;
 using E.Standard.WebMapping.Core.Abstraction;
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace Api.Core.AppCode.Services.Rest;
 
@@ -33,6 +35,7 @@ public class RestRequestHmacHelperService
     private readonly ICryptoService _crypto;
     private readonly IEnumerable<ICustomApiService> _customServices;
     private readonly IRequestContext _requestContext;
+    private readonly HmacSecurityOptions _hmacOptions;
     private readonly IEnumerable<ICustomApiSubscriberClientnameService> _customSubscriberClientnameServices = null;
 
     private const int RefererSubstitutionMaxAgeSeconds = 30;
@@ -43,6 +46,7 @@ public class RestRequestHmacHelperService
                                         ConfigurationService config,
                                         ICryptoService crypto,
                                         IRequestContext requestContext,
+                                        IOptions<HmacSecurityOptions> hmacOptions,
                                         IEnumerable<ICustomApiService> customServices = null,
                                         IEnumerable<ICustomApiSubscriberClientnameService> customSubscriberClientnameServices = null)
     {
@@ -52,6 +56,7 @@ public class RestRequestHmacHelperService
         _config = config;
         _crypto = crypto;
         _requestContext = requestContext;
+        _hmacOptions = hmacOptions.Value;
         _customServices = customServices;
         _customSubscriberClientnameServices = customSubscriberClientnameServices;
     }
@@ -174,10 +179,12 @@ public class RestRequestHmacHelperService
                 publicKey = Guid.NewGuid().ToString("N").ToLower().AppendChunkLength(userPrincipalChunks);
 
                 _keyValueCache.Set(cacheUsername,
-                                   publicKey);
+                                   publicKey,
+                                   _hmacOptions.HmacKeyLifetimeMinutes * 60D);
 
                 _keyValueCache.Set(publicKey.PublicKeyToCacheKeys().ToArray(),
-                                   userPrincipalChunks.ToArray());
+                                   userPrincipalChunks.ToArray(),
+                                   _hmacOptions.HmacKeyLifetimeMinutes * 60D);
 
                 userPrincipalString = userPrincipalChunks.ConcatenateChunks();
             }
@@ -197,10 +204,12 @@ public class RestRequestHmacHelperService
 
                     publicKey = publicKey.AppendChunkLength(privateKeyChunks);
                     _keyValueCache.Set(cacheUsername,
-                                       publicKey);
+                                       publicKey,
+                                       _hmacOptions.HmacKeyLifetimeMinutes * 60D);
 
                     _keyValueCache.Set(publicKey.PublicKeyToCacheKeys().ToArray(),
-                                       privateKeyChunks.ToArray());
+                                       privateKeyChunks.ToArray(),
+                                       _hmacOptions.HmacKeyLifetimeMinutes * 60D);
 
                 }
                 else

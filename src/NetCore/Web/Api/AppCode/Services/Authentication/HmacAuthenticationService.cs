@@ -7,6 +7,7 @@ using System.Linq;
 
 using Api.Core.AppCode.Extensions;
 
+using E.Standard.Api.App.Configuration;
 using E.Standard.Caching.Services;
 using E.Standard.CMS.Core;
 using E.Standard.Custom.Core.Abstractions;
@@ -16,6 +17,7 @@ using E.Standard.Security.Cryptography.Exceptions;
 using E.Standard.WebGIS.Core.Extensions;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
 
 namespace Api.Core.AppCode.Services.Authentication;
 
@@ -25,18 +27,21 @@ public class HmacAuthenticationService
     private readonly KeyValueCacheService _keyValuleCache;
     private readonly ApiConfigurationService _apiConfig;
     private readonly ICryptoService _crypto;
+    private readonly HmacSecurityOptions _hmacOptions;
     private readonly IEnumerable<ICustomUserRolesService>? _customUserRolesServices;
 
     public HmacAuthenticationService(ApiCookieAuthenticationService cookies,
                                      KeyValueCacheService keyValueCache,
                                      ApiConfigurationService apiConfig,
                                      ICryptoService crypto,
+                                     IOptions<HmacSecurityOptions> hmacOptions,
                                      IEnumerable<ICustomUserRolesService>? customUserRolesServices = null)
     {
         _cookies = cookies;
         _keyValuleCache = keyValueCache;
         _apiConfig = apiConfig;
         _crypto = crypto;
+        _hmacOptions = hmacOptions.Value;
         _customUserRolesServices = customUserRolesServices;
     }
 
@@ -62,12 +67,16 @@ public class HmacAuthenticationService
                 DateTime requestTime = (new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).AddMilliseconds(ticks);
                 TimeSpan ts = DateTime.UtcNow - requestTime;
 
-                if (ts.TotalSeconds > 60)  // use 60, everything else is for testing...
+                if (Math.Abs(ts.TotalSeconds) > _hmacOptions.HmacMaxClockSkewSeconds)
                 {
                     throw new Exception("Forbidden: Request expired");
                 }
 
                 var hmacVersion = publicKey.HmacVersionFromPublicKey();
+                if ((int)hmacVersion < _hmacOptions.HmacMinVersion)
+                {
+                    throw new NotAuthorizedException("Forbidden: HMAC version not allowed");
+                }
 
                 var cacheKeys = publicKey.PublicKeyToCacheKeys(hmacVersion);
                 string userPrincipalString = _keyValuleCache.GetValues(cacheKeys)

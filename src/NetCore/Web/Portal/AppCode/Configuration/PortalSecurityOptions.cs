@@ -22,4 +22,7 @@ public class PortalSecurityOptions
     // Values of ?parameters=key=value|... for app templates are JS-string encoded and ignored for
     // placeholders used outside of a string literal. false restores the old (unsafe) raw replacement.
     public bool EncodeAppTemplateQueryParameters { get; set; } = true;
+
+    // Lifetime of HMAC keys of logged in (non anonymous) portal users. 0 = cache default (7 days).
+    public int HmacKeyLifetimeMinutes { get; set; } = 0;
 }

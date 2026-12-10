@@ -27,6 +27,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   [Docs](https://docs.webgiscloud.com/en/webgis/config/hardening/index.html#hardening-rotation-keys)
   [Docs: step-by-step guide](https://docs.webgiscloud.com/en/webgis/annex/rotating-keys.html#annex-rotating-keys)
   [Architecture](docs/architecture/rotating-security-keys.md)
+- Security: HMAC request authentication hardened (code review finding 4.2).
+  - Request timestamps (`hmac_ts`) are checked in both directions; timestamps in the future were
+    previously accepted without limit. New `api.config` key `security:hmac-max-clock-skew-seconds` (default 60).
+  - HMAC signatures are compared in constant time (`CryptographicOperations.FixedTimeEquals`).
+  - New `api.config` key `security:hmac-min-version` (default 1 = all versions) rejects older key versions.
+  - Key lifetime configurable: `api.config` `security:hmac-key-lifetime-minutes` for API client keys
+    (`requesthmac`), `portal.config` `security:hmac-key-lifetime-minutes` for logged-in portal users
+    (anonymous users unchanged). Default 0 = cache default (7 days).
+  - New options class `HmacSecurityOptions` (API), `PortalSecurityOptions.HmacKeyLifetimeMinutes` (Portal).
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security-hmac)
+  [Docs: portal.config](https://docs.webgiscloud.com/en/webgis/config/portal/index.html#portal-config-hmac-key-lifetime)
 
 ### Fixed
 

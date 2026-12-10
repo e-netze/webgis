@@ -433,6 +433,22 @@ static public class ConfigurationServiceExtensions
         }
     }
 
+    static public void BindHmacSecurityOptions(this IConfiguration config, HmacSecurityOptions options)
+    {
+        if (int.TryParse(config[ApiConfigKeys.SecurityHmacKeyLifetimeMinutes], out int keyLifetime) && keyLifetime >= 0)
+        {
+            options.HmacKeyLifetimeMinutes = keyLifetime;
+        }
+        if (int.TryParse(config[ApiConfigKeys.SecurityHmacMinVersion], out int minVersion) && minVersion >= 1)
+        {
+            options.HmacMinVersion = minVersion;
+        }
+        if (int.TryParse(config[ApiConfigKeys.SecurityHmacMaxClockSkewSeconds], out int maxClockSkew) && maxClockSkew > 0)
+        {
+            options.HmacMaxClockSkewSeconds = maxClockSkew;
+        }
+    }
+
     static public void BindSubscriberSecurityOptions(this IConfiguration config, SubscriberSecurityOptions options)
     {
         if (Enum.TryParse(config[ApiConfigKeys.SecurityCookieSecure], true, out CookieSecureMode cookieSecure))

@@ -10,6 +10,9 @@ using E.Standard.WebGIS.Core;
 using E.Standard.WebGIS.Core.Extensions;
 using E.Standard.WebGIS.SubscriberDatabase.Services;
 
+using Microsoft.Extensions.Options;
+
+using Portal.Core.AppCode.Configuration;
 using Portal.Core.AppCode.Extensions;
 
 namespace Portal.Core.AppCode.Services.Authentication;
@@ -20,16 +23,19 @@ public class HmacService
     private readonly SubscriberDatabaseService _subscriberDb;
     private readonly KeyValueCacheService _keyValueCache;
     private readonly ICryptoService _crypto;
+    private readonly PortalSecurityOptions _securityOptions;
 
     public HmacService(ConfigurationService config,
                        SubscriberDatabaseService subscriberDb,
                        KeyValueCacheService keyValueCache,
-                       ICryptoService crypto)
+                       ICryptoService crypto,
+                       IOptions<PortalSecurityOptions> securityOptions)
     {
         _config = config;
         _subscriberDb = subscriberDb;
         _keyValueCache = keyValueCache;
         _crypto = crypto;
+        _securityOptions = securityOptions.Value;
     }
 
     async public Task<HmacResponseDTO> CreateHmacObjectAsync(PortalUser portalUser)
@@ -77,11 +83,11 @@ public class HmacService
 
                 _keyValueCache.Set(cacheUsername,
                                    publicKey,
-                                   portalUser.IsAnonymous ? TimeSpan.FromDays(1000 * 365).TotalSeconds : 0D);
+                                   HmacKeyExpireSeconds(portalUser));
 
                 _keyValueCache.Set(publicKey.PublicKeyToCacheKeys().ToArray(),
                                    userPrincipalChunks.ToArray(),
-                                   portalUser.IsAnonymous ? TimeSpan.FromDays(1000 * 365).TotalSeconds : 0D);
+                                   HmacKeyExpireSeconds(portalUser));
 
                 userPrincipalString = userPrincipalChunks.ConcatenateChunks();
             }
@@ -109,11 +115,11 @@ public class HmacService
                     publicKey = publicKey.AppendChunkLength(privateKeyChunks);
                     _keyValueCache.Set(cacheUsername,
                                        publicKey,
-                                       portalUser.IsAnonymous ? TimeSpan.FromDays(1000 * 365).TotalSeconds : 0D);
+                                       HmacKeyExpireSeconds(portalUser));
 
                     _keyValueCache.Set(publicKey.PublicKeyToCacheKeys().ToArray(),
                                        privateKeyChunks.ToArray(),
-                                       portalUser.IsAnonymous ? TimeSpan.FromDays(1000 * 365).TotalSeconds : 0D);
+                                       HmacKeyExpireSeconds(portalUser));
 
                 }
                 else
@@ -151,4 +157,9 @@ public class HmacService
             };
         }
     }
+
+    private double HmacKeyExpireSeconds(PortalUser portalUser)
+        => portalUser.IsAnonymous
+            ? TimeSpan.FromDays(1000 * 365).TotalSeconds
+            : _securityOptions.HmacKeyLifetimeMinutes * 60D;
 }
