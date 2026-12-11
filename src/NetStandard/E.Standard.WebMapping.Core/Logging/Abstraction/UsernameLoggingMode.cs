@@ -22,4 +22,35 @@ public enum UsernameLoggingMode
     /// username.
     /// </summary>
     Hash,
+
+    /// <summary>
+    /// Only the domain is logged (<c>user@Example.com</c> =&gt; <c>example.com</c>,
+    /// <c>nt-user::DOM\user</c> =&gt; <c>nt-user::dom</c>); without a domain only the WebGIS prefix
+    /// (e.g. <c>subscriber::</c>) or nothing.
+    /// </summary>
+    Domain,
+
+    /// <summary>
+    /// The user part is replaced by <c>*</c>, prefix and domain are kept
+    /// (<c>user@example.com</c> =&gt; <c>*@example.com</c>, no domain =&gt; <c>*</c>).
+    /// </summary>
+    Masked,
+
+    /// <summary>
+    /// Like <see cref="Masked"/>, but the user part is replaced by the <see cref="Hash"/> of the
+    /// whole username (<c>&lt;hash&gt;@example.com</c>) - distinguishes users per domain.
+    /// </summary>
+    DomainHash,
+
+    /// <summary>
+    /// Like <see cref="Masked"/>, but the first two characters of the user part stay visible
+    /// (<c>user@example.com</c> =&gt; <c>us***@example.com</c>; two or fewer characters =&gt; <c>***</c>).
+    /// </summary>
+    Partial,
+
+    /// <summary>
+    /// Only the WebGIS user prefix is logged (e.g. <c>nt-user::</c>, <c>subscriber::</c>); nothing
+    /// if the username has no prefix.
+    /// </summary>
+    Prefix,
 }

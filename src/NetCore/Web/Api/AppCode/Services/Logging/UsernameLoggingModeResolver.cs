@@ -22,6 +22,11 @@ internal static class UsernameLoggingModeResolver
             "none" => UsernameLoggingMode.None,
             "hash" => UsernameLoggingMode.Hash,
             "plaintext" => UsernameLoggingMode.PlainText,
+            "domain" => UsernameLoggingMode.Domain,
+            "masked" => UsernameLoggingMode.Masked,
+            "domainhash" => UsernameLoggingMode.DomainHash,
+            "partial" => UsernameLoggingMode.Partial,
+            "prefix" => UsernameLoggingMode.Prefix,
             // Unset/unrecognized - behave exactly like before this setting existed (plain-text
             // username, if the backend/column-list logs it at all).
             _ => UsernameLoggingMode.PlainText,
