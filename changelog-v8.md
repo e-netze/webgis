@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## Unreleased
 
 ### Added
+### Fixed
+
+## 8.26.5002
+
+### Added
 
 - Security: Rotating security keys for short-lived encrypted/signed values (cookies, access tokens
   (JWT), encrypted parameters) via an optional `keys.rotation.config` next to `keys.config`.
@@ -72,6 +77,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   - `allow-subscriber-login=false` now also blocks Portal `/auth/loginAsAdmin`, API `/rest/login` (GET/POST) and the
     subscriber self-registration (`allow-register-new-subscribers` requires `allow-subscriber-login`).
   [Docs](https://docs.webgiscloud.com/en/webgis/annex/security.html#annex-security-cookies-required)
+- Logging: new `logging-username-mode` values `domain`, `masked`, `domainhash`, `partial`, `prefix`
+  (`UsernameLoggingMode`/`UsernameLogging.Apply`), for all logging backends.
+  - WebGIS prefix (`nt-user::`, `subscriber::`, ...) is always kept; domain = part before `\` (`DOMAIN\user`),
+    otherwise after the last `@`, trimmed and lowercased.
+  - `domain` → `example.com`, `masked` → `*@example.com`, `domainhash` → `<hash>@example.com` (same hash as `hash`),
+    `partial` → `us***@example.com`, `prefix` → `nt-user::`. Without domain/prefix: `domain`/`prefix` log nothing.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-logging)
+  [Docs: DB logging](https://docs.webgiscloud.com/en/webgis/annex/logging.html#annex-logging-db)
 ### Fixed
 
 - Security: Portal app templates (`/{page}/app/...`): reflected XSS fixed.

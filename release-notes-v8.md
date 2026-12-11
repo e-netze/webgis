@@ -32,6 +32,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
   [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security-hmac)
 - Portal logout now invalidates the session on the server (a copied cookie is no longer valid); new `portal.config` key `security:auth-cookie-generation` invalidates all Portal logins when changed.
   [Docs](https://docs.webgiscloud.com/en/webgis/config/portal/index.html#portal-config-security)
+- New `Api:logging-username-mode` values `domain`, `masked`, `domainhash`, `partial` and `prefix` to log usernames only partially (e.g. `example.com`, `*@example.com`, `us***@example.com`).
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-logging)
 
 ### Fixed
 

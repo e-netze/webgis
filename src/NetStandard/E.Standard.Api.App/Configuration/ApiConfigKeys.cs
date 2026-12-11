@@ -123,9 +123,10 @@ public class ApiConfigKeys
     public const string LoggingOracleConnectionString = ConfigurationSectionName + ":logging-oracle-connectionstring";
 
     // Controls how (or whether) usernames are written into performance/exception log entries,
-    // across every configured logging backend: "none", "plaintext" (default, backward-compatible)
-    // or "hash" (one-way SHA-256, for customers who want traceability without storing plain-text
-    // usernames). See UsernameLoggingMode/UsernameLogging in E.Standard.WebMapping.Core.
+    // across every configured logging backend: "none", "plaintext" (default, backward-compatible),
+    // "hash" (one-way SHA-256, for customers who want traceability without storing plain-text
+    // usernames), "domain", "masked", "domainhash", "partial" or "prefix" (see
+    // UsernameLoggingMode/UsernameLogging in E.Standard.WebMapping.Core).
     public const string LoggingUsernameMode = ConfigurationSectionName + ":logging-username-mode";
 
     public const string ShowWarningsInPrintLayout = ConfigurationSectionName + ":show_warnings_in_print_output";
