@@ -95,11 +95,6 @@ static public class CustomPortalServiceExtensions
         return securityServices != null && securityServices.Where(c => c.AllowAnyUserLogin(candidates) == true).Count() > 0;
     }
 
-    static public bool AllowUsernamesAndRolesWithWildcard(this IEnumerable<ICustomPortalSecurityService> securityServices)
-    {
-        return securityServices != null && securityServices.Where(c => c.AllowUsernamesAndRolesWithWildcard == true).Count() > 0;
-    }
-
     static public string UsernameToHmacClientId(this IEnumerable<ICustomPortalSecurityService> securityServices, string username)
     {
         return securityServices?.Select(c => c.UsernameToHmacClientId(username))

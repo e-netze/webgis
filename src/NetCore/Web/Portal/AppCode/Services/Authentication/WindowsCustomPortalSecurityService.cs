@@ -90,8 +90,6 @@ public class WindowsCustomPortalSecurityService : ICustomPortalSecurityService
     public bool ContainsPublicUserOrClientId(IEnumerable<string> candidates) => false;
     public bool AllowAnyUserLogin(IEnumerable<string> candidates) => false;
 
-    public bool AllowUsernamesAndRolesWithWildcard => false;
-
     public string UsernameToHmacClientId(string username) => String.Empty;
 
     public CustomPortalLoginButton LoginButton(HttpContext context)

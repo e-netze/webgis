@@ -494,6 +494,7 @@ public class Startup
             config.EndpointAuthorizationBasicUsername = Configuration.SecureEndpointBasicAuthUsername();
             config.EndpointAuthorizationBasicPassword = Configuration.SecureEndpointBasicAuthPassword();
             config.EndpointAuthorizationBearerUsername = "admin";
+            config.UserManagementAllowWildcards = Configuration.UserManagementAllowWildcards();
         });
 
         services.Configure<SubscriberSecurityOptions>(Configuration.BindSubscriberSecurityOptions);
@@ -530,6 +531,7 @@ public class Startup
                           ApiGlobalsService apiGlobals,                                     // Init Globals
                           ICryptoService cryptoService,                                     // Init CryptoService
                           IOptionsMonitor<ApplicationSecurityConfig> applicationSecurity,
+                          IOptions<SecurityOptions> securityOptions,
                           IEnumerable<IExpectableUserRoleNamesProvider> expectableUserRolesNamesProviders,
                           ILogger<Startup> logger,
                           IMarkdownLocationInitializer markdownLocationInitializer,
@@ -788,7 +790,7 @@ public class Startup
 
         cacheService.Init(expectableUserRolesNamesProviders);
 
-        E.Standard.WebGIS.Core.UserManagement.AllowWildcards = config.SecurtyUsermanagementAllowWildcards();
+        E.Standard.WebGIS.Core.UserManagement.AllowWildcards = securityOptions.Value.UserManagementAllowWildcards;
 
         logger.LogInformation("Cache Initialized");
 

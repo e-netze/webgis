@@ -34,6 +34,8 @@ The version number encodes the release date: `Major.{Year-2000}.{CalendarWeek}{B
   [Docs](https://docs.webgiscloud.com/en/webgis/config/portal/index.html#portal-config-security)
 - New `Api:logging-username-mode` values `domain`, `masked`, `domainhash`, `partial` and `prefix` to log usernames only partially (e.g. `example.com`, `*@example.com`, `us***@example.com`).
   [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-logging)
+- New `security:usermanagement-allow-wildcards` key in `api.config` and `portal.config` (default `false`) allows `*` anywhere in user/role names of permissions (e.g. `nt-group::gis-*`); set the same value in both files.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security-usermanagement-wildcards)
 
 ### Fixed
 

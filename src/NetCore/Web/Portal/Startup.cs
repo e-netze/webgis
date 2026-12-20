@@ -311,6 +311,7 @@ public class Startup
             config.EndpointAuthorizationBasicUsername = Configuration.SecureEndpointBasicAuthUsername();
             config.EndpointAuthorizationBasicPassword = Configuration.SecureEndpointBasicAuthPassword();
             config.EndpointAuthorizationBearerUsername = "admin";
+            config.UserManagementAllowWildcards = Configuration.UserManagementAllowWildcards();
         });
 
         services.Configure<PortalSecurityOptions>(Configuration.BindPortalSecurityOptions);
@@ -329,6 +330,7 @@ public class Startup
                           KeyValueCacheService keyValueCache,                              // Initialize Key Value Cache
                           ICryptoService cryptoService,                                    // Init CryptoService
                           IOptionsMonitor<ApplicationSecurityConfig> applicationSecurityMonitor,
+                          IOptions<SecurityOptions> securityOptions,
                           ILogger<Startup> logger,
                           IMarkdownLocationInitializer markdownLocationInitializer,
                           IEnumerable<ICustomPortalAuthenticationMiddlewareService> customAuthentications = null,
@@ -576,7 +578,7 @@ public class Startup
 
         logger.LogInformation("Init PortalAppApp");
 
-        E.Standard.WebGIS.Core.UserManagement.AllowWildcards = customPortalSecurity.AllowUsernamesAndRolesWithWildcard();
+        E.Standard.WebGIS.Core.UserManagement.AllowWildcards = securityOptions.Value.UserManagementAllowWildcards;
 
         logger.LogInformation("Finished Configuration");
     }

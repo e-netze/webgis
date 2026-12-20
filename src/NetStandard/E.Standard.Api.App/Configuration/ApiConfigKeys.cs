@@ -47,6 +47,7 @@ public class ApiConfigKeys
     public const string SecurityHmacKeyLifetimeMinutes = ConfigurationSectionName + ":security:hmac-key-lifetime-minutes";
     public const string SecurityHmacMinVersion = ConfigurationSectionName + ":security:hmac-min-version";
     public const string SecurityHmacMaxClockSkewSeconds = ConfigurationSectionName + ":security:hmac-max-clock-skew-seconds";
+    public const string SecurityUserManagementAllowWildcards = ConfigurationSectionName + ":security:usermanagement-allow-wildcards";
 
     public const string UseXForwardedHeadersMiddleware = ConfigurationSectionName + ":middleware:use-x-forwarded-headers";
     public const string UseXForwardedHeadersLoggingMiddleware = ConfigurationSectionName + ":middleware:use-x-forwarded-headers-logging";
@@ -147,7 +148,6 @@ public class ApiConfigKeys
     public const string BackgroundTaskClearOuput = ConfigurationSectionName + ":background-task-clear-output";
     public const string BackgroundTaskClearSharedMaps = ConfigurationSectionName + ":background-task-clear-shared-maps";
 
-    public const string SecurityUsermanagementAllowWildcards = ConfigurationSectionName + ":security-usernamangement-allow-wildcards";
 
     public const string SecuritySetupPassword = ConfigurationSectionName + ":security-setup-pwd";
     public const string SecurityAddCustomServiceHostBlacklist = ConfigurationSectionName + ":security-add-custom-services-host-blacklist";

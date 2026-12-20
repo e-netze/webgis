@@ -293,15 +293,6 @@ static public class ConfigurationServiceExtensions
 
     #endregion
 
-    #region Security
-
-    static public bool SecurtyUsermanagementAllowWildcards(this ConfigurationService config)
-    {
-        return config[ApiConfigKeys.SecurityUsermanagementAllowWildcards] == "true";
-    }
-
-    #endregion
-
     #region AppRoles
 
     static public AppRoles AppRoles(this ConfigurationService config)
@@ -393,6 +384,9 @@ static public class ConfigurationServiceExtensions
 
     static public string SecureEndpointBasicAuthPassword(this IConfiguration config)
         => config[ApiConfigKeys.SecuritySecureEndpointBasicAuthPassword] ?? "";
+
+    static public bool UserManagementAllowWildcards(this IConfiguration config)
+        => "true".Equals(config[ApiConfigKeys.SecurityUserManagementAllowWildcards], StringComparison.OrdinalIgnoreCase);
 
 
     static public void BindCustomServicesOptions(this IConfiguration config, CustomServicesOptions options)

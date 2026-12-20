@@ -182,6 +182,9 @@ static public class ConfigExtensions
     static public string SecureEndpointBasicAuthPassword(this IConfiguration config)
         => config[PortalConfigKeys.SecuritySecureEndpointBasicAuthPassword] ?? "";
 
+    static public bool UserManagementAllowWildcards(this IConfiguration config)
+        => "true".Equals(config[PortalConfigKeys.SecurityUserManagementAllowWildcards], StringComparison.OrdinalIgnoreCase);
+
     #endregion
 
     #region Urls

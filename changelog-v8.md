@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## Unreleased
 
 ### Added
+
+- New `security:usermanagement-allow-wildcards` key in `api.config` and `portal.config` (default `false`): allows `*` at any position of user/role names in ACLs (e.g. `nt-group::gis-*`).
+  * Replaces the undocumented `api.config` key `security-usernamangement-allow-wildcards` (removed without fallback).
+  * Portal: no longer controlled by `ICustomPortalSecurityService.AllowUsernamesAndRolesWithWildcard` (removed from the interface); value now comes from `SecurityOptions.UserManagementAllowWildcards`.
+  [Docs](https://docs.webgiscloud.com/en/webgis/config/api/index.html#api-config-security-usermanagement-wildcards)
 ### Fixed
 
 ## 8.26.5002

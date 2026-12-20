@@ -20,8 +20,6 @@ public interface ICustomPortalSecurityService
     bool ContainsPublicUserOrClientId(IEnumerable<string> candidates);
     bool AllowAnyUserLogin(IEnumerable<string> candidates);
 
-    bool AllowUsernamesAndRolesWithWildcard { get; }
-
     string UsernameToHmacClientId(string username);
 
     (string action, string controller, object parameters)? LogoutRedirectAction(string portalId);
